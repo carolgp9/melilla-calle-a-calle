@@ -38,6 +38,14 @@ const EscribeCalle = dynamic(
   }
 );
 
+const ArrastraCalle = dynamic(
+  () => import("./ArrastraCalle"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando el juego...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -58,7 +66,7 @@ const modules = [
     title: "Arrastra y coloca",
     description: "Coloca cada nombre en su lugar correcto del mapa.",
     icon: Move,
-    active: false,
+    active: true,
   },
   {
     id: "encuentra",
@@ -238,6 +246,8 @@ export default function Home() {
             {section === "mapa" && <MapaMelilla />}
 
             {section === "escribe" && <EscribeCalle />}
+
+            {section === "arrastra" && <ArrastraCalle />}
           </>
         )}
       </section>
