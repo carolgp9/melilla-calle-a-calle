@@ -46,6 +46,14 @@ const ArrastraCalle = dynamic(
   }
 );
 
+const EncuentraCalle = dynamic(
+  () => import("./EncuentraCalle"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando el juego...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -73,7 +81,7 @@ const modules = [
     title: "Encuentra la calle",
     description: "Localiza en el mapa la calle que te proponemos.",
     icon: MapPin,
-    active: false,
+    active: true,
   },
   {
     id: "rutas",
@@ -248,6 +256,8 @@ export default function Home() {
             {section === "escribe" && <EscribeCalle />}
 
             {section === "arrastra" && <ArrastraCalle />}
+
+            {section === "encuentra" && <EncuentraCalle />}
           </>
         )}
       </section>
