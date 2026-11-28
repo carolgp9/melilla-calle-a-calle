@@ -1,0 +1,1770 @@
+
+"use client";
+
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import L from "leaflet";
+
+import {
+  MapContainer,
+  Polyline,
+  useMap,
+} from "react-leaflet";
+
+import "leaflet/dist/leaflet.css";
+
+import MapaBase from "./MapaBase";
+
+import { cargarCalles } from "./calles";
+
+import {
+  obtenerCallesDistrito,
+  respuestaExacta,
+} from "./callesDistritos";
+
+import {
+  MotivacionResultado,
+} from "./MotivacionLucia";
+
+import {
+  GraduationCap,
+  ClipboardCheck,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Lightbulb,
+  RefreshCw,
+  MapPin,
+  Trophy,
+  Heart,
+  AlertCircle,
+} from "lucide-react";
+
+const azul = "#142b40";
+const dorado = "#b4955d";
+const doradoClaro = "#e5c997";
+const verde = "#26834a";
+const rojo = "#b83b3b";
+
+type Coordenada = [number, number];
+
+type Calle = {
+  nombre: string;
+  trazados: Coordenada[][];
+};
+
+type Props = {
+  barrioId: string;
+  nombreBarrio: string;
+  modo?: "practicar" | "simulacro";
+  cerrar?: () => void;
+};
+
+type Resultado = {
+  calle: Calle;
+  respuesta: string;
+  correcta: boolean;
+};
+
+const boton = {
+  background: azul,
+  color: "#ffffff",
+  border: "1px solid " + dorado,
+  borderRadius: 10,
+  padding: "12px 16px",
+  fontWeight: 700,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+} as const;
+
+const tarjeta = {
+  background: "#ffffff",
+  color: azul,
+  border: "1px solid #e3d8c4",
+  borderRadius: 16,
+  padding: 22,
+  boxShadow:
+    "0 5px 18px rgba(20,43,64,0.06)",
+} as const;
+
+function normalizar(texto: string) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[.,;:]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function mezclar<T>(lista: T[]): T[] {
+  const copia = [...lista];
+
+  for (
+    let i = copia.length - 1;
+    i > 0;
+    i--
+  ) {
+    const j = Math.floor(
+      Math.random() * (i + 1)
+    );
+
+    [copia[i], copia[j]] = [
+      copia[j],
+      copia[i],
+    ];
+  }
+
+  return copia;
+}
+
+function formatearTiempo(
+  segundos: number
+) {
+  const minutos = Math.floor(
+    segundos / 60
+  );
+
+  const resto = segundos % 60;
+
+  return (
+    String(minutos).padStart(2, "0") +
+    ":" +
+    String(resto).padStart(2, "0")
+  );
+}
+
+function AjustarMapa({
+  calle,
+}: {
+  calle: Calle;
+}) {
+  const mapa = useMap();
+
+  useEffect(() => {
+    const puntos = calle.trazados.flat();
+
+    if (!puntos.length) return;
+
+    const limites =
+      L.latLngBounds(puntos);
+
+    if (!limites.isValid()) return;
+
+    const frame =
+      window.requestAnimationFrame(() => {
+        mapa.invalidateSize();
+
+        mapa.fitBounds(limites, {
+          padding: [65, 65],
+          maxZoom: 18,
+          animate: false,
+        });
+      });
+
+    return () =>
+      window.cancelAnimationFrame(frame);
+  }, [calle, mapa]);
+
+  return null;
+}
+
+function MapaPregunta({
+  calle,
+  color = dorado,
+}: {
+  calle: Calle;
+  color?: string;
+}) {
+  return (
+    <MapContainer
+      center={[35.2905, -2.9381]}
+      zoom={16}
+      minZoom={12}
+      maxZoom={19}
+      preferCanvas={true}
+      style={{
+        width: "100%",
+        height: 520,
+        borderRadius: 13,
+        background: "#eee9df",
+        border: "1px solid " + dorado,
+      }}
+    >
+      <MapaBase />
+
+      <AjustarMapa calle={calle} />
+
+      <Polyline
+        positions={calle.trazados}
+        pathOptions={{
+          color: azul,
+          weight: 12,
+          opacity: 0.9,
+          interactive: false,
+        }}
+      />
+
+      <Polyline
+        positions={calle.trazados}
+        pathOptions={{
+          color,
+          weight: 8,
+          opacity: 1,
+          interactive: false,
+        }}
+      />
+    </MapContainer>
+  );
+}
+
+export default function PracticaDistrito({
+  barrioId,
+  nombreBarrio,
+  modo = "practicar",
+  cerrar,
+}: Props) {
+  const esSimulacro =
+    modo === "simulacro";
+
+  const [calles, setCalles] =
+    useState<Calle[]>([]);
+
+  const [cargando, setCargando] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [intento, setIntento] =
+    useState(0);
+
+  const [fase, setFase] = useState<
+    "configuracion" |
+    "jugando" |
+    "resultado"
+  >("configuracion");
+
+  const [cantidad, setCantidad] =
+    useState(10);
+
+  const [minutos, setMinutos] =
+    useState(15);
+
+  const [preguntas, setPreguntas] =
+    useState<Calle[]>([]);
+
+  const [indice, setIndice] =
+    useState(0);
+
+  const [respuestas, setRespuestas] =
+    useState<Record<number, string>>({});
+
+  const [corregidas, setCorregidas] =
+    useState<Record<number, boolean>>({});
+
+  const [mostrarPista, setMostrarPista] =
+    useState(false);
+
+  const [inicio, setInicio] =
+    useState(0);
+
+  const [limite, setLimite] =
+    useState(0);
+
+  const [segundos, setSegundos] =
+    useState(0);
+
+  const [duracion, setDuracion] =
+    useState(0);
+
+  const [revisionMapa, setRevisionMapa] =
+    useState<number | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+
+    async function cargar() {
+      setCargando(true);
+      setError("");
+
+      try {
+        const catalogo =
+          obtenerCallesDistrito(barrioId);
+
+        const callejero =
+          await cargarCalles();
+
+        const localizadas: Calle[] =
+          catalogo
+            .map((calle) => {
+              const nombres = new Set(
+                [
+                  calle.nombre,
+                  ...calle.nombresMapa,
+                ].map(normalizar)
+              );
+
+              const trazados =
+                callejero
+                  .filter((item) =>
+                    nombres.has(
+                      normalizar(
+                        item.nombre
+                      )
+                    )
+                  )
+                  .flatMap(
+                    (item) => item.trazados
+                  )
+                  .filter(
+                    (trazado) =>
+                      trazado.length >= 2 &&
+                      trazado.every(
+                        (punto) =>
+                          Number.isFinite(
+                            punto[0]
+                          ) &&
+                          Number.isFinite(
+                            punto[1]
+                          )
+                      )
+                  );
+
+              return {
+                nombre: calle.nombre,
+                trazados,
+              };
+            })
+            .filter(
+              (calle) =>
+                calle.trazados.length > 0
+            );
+
+        if (!activo) return;
+
+        setCalles(localizadas);
+
+        setCantidad(
+          Math.min(
+            10,
+            localizadas.length
+          )
+        );
+      } catch {
+        if (activo) {
+          setError(
+            "No se ha podido cargar el callejero del barrio."
+          );
+        }
+      } finally {
+        if (activo) {
+          setCargando(false);
+        }
+      }
+    }
+
+    void cargar();
+
+    return () => {
+      activo = false;
+    };
+  }, [barrioId, intento]);
+
+  useEffect(() => {
+    if (fase !== "jugando") return;
+
+    function actualizarTiempo() {
+      const ahora = Date.now();
+
+      if (limite > 0) {
+        const restante = Math.max(
+          0,
+          Math.ceil(
+            (limite - ahora) / 1000
+          )
+        );
+
+        setSegundos(restante);
+
+        if (restante === 0) {
+          setDuracion(
+            Math.max(
+              0,
+              Math.round(
+                (limite - inicio) / 1000
+              )
+            )
+          );
+
+          setFase("resultado");
+        }
+      } else {
+        setSegundos(
+          Math.max(
+            0,
+            Math.floor(
+              (ahora - inicio) / 1000
+            )
+          )
+        );
+      }
+    }
+
+    actualizarTiempo();
+
+    const intervalo =
+      window.setInterval(
+        actualizarTiempo,
+        1000
+      );
+
+    return () =>
+      window.clearInterval(intervalo);
+  }, [fase, inicio, limite]);
+
+  useEffect(() => {
+    if (fase !== "jugando") return;
+
+    function advertir(
+      e: BeforeUnloadEvent
+    ) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+
+    window.addEventListener(
+      "beforeunload",
+      advertir
+    );
+
+    return () =>
+      window.removeEventListener(
+        "beforeunload",
+        advertir
+      );
+  }, [fase]);
+
+  const actual = preguntas[indice];
+
+  const respuesta =
+    respuestas[indice] || "";
+
+  const corregida =
+    corregidas[indice] === true;
+
+  const correcta = actual
+    ? respuestaExacta(
+        respuesta,
+        actual.nombre
+      )
+    : false;
+
+  const resultados =
+    useMemo<Resultado[]>(() => {
+      return preguntas.map(
+        (calle, posicion) => {
+          const texto =
+            respuestas[posicion] || "";
+
+          return {
+            calle,
+            respuesta: texto,
+            correcta: respuestaExacta(
+              texto,
+              calle.nombre
+            ),
+          };
+        }
+      );
+    }, [preguntas, respuestas]);
+
+  const aciertos =
+    resultados.filter(
+      (item) => item.correcta
+    ).length;
+
+  const blancas =
+    resultados.filter(
+      (item) =>
+        !item.respuesta.trim()
+    ).length;
+
+  const fallos =
+    preguntas.length -
+    aciertos -
+    blancas;
+
+  const nota = preguntas.length
+    ? (aciertos / preguntas.length) * 10
+    : 0;
+
+  const contestadas =
+    preguntas.filter(
+      (_, posicion) =>
+        !!respuestas[posicion]?.trim()
+    ).length;
+
+  function comenzar(
+    seleccion?: Calle[]
+  ) {
+    const lista =
+      seleccion ||
+      mezclar(calles).slice(
+        0,
+        cantidad
+      );
+
+    if (!lista.length) return;
+
+    const ahora = Date.now();
+
+    setPreguntas(lista);
+    setIndice(0);
+    setRespuestas({});
+    setCorregidas({});
+    setMostrarPista(false);
+    setRevisionMapa(null);
+    setInicio(ahora);
+    setDuracion(0);
+
+    const tiempo =
+      esSimulacro && minutos > 0
+        ? minutos * 60
+        : 0;
+
+    setLimite(
+      tiempo
+        ? ahora + tiempo * 1000
+        : 0
+    );
+
+    setSegundos(tiempo);
+    setFase("jugando");
+  }
+
+  function cambiarRespuesta(
+    texto: string
+  ) {
+    if (!esSimulacro && corregida) {
+      return;
+    }
+
+    setRespuestas((anteriores) => ({
+      ...anteriores,
+      [indice]: texto,
+    }));
+  }
+
+  function comprobar() {
+    if (
+      esSimulacro ||
+      corregida ||
+      !respuesta.trim()
+    ) {
+      return;
+    }
+
+    setCorregidas((anteriores) => ({
+      ...anteriores,
+      [indice]: true,
+    }));
+
+    setMostrarPista(false);
+  }
+
+  function cambiarPregunta(
+    posicion: number
+  ) {
+    if (
+      posicion < 0 ||
+      posicion >= preguntas.length
+    ) {
+      return;
+    }
+
+    setIndice(posicion);
+    setMostrarPista(false);
+  }
+
+  function finalizar(
+    confirmar = true
+  ) {
+    if (
+      confirmar &&
+      esSimulacro &&
+      !window.confirm(
+        "¿Quieres finalizar el simulacro y ver tu nota?"
+      )
+    ) {
+      return;
+    }
+
+    setDuracion(
+      Math.max(
+        0,
+        Math.floor(
+          (Date.now() - inicio) / 1000
+        )
+      )
+    );
+
+    setFase("resultado");
+    setRevisionMapa(null);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
+
+  function siguiente() {
+    if (
+      !esSimulacro &&
+      !corregida
+    ) {
+      return;
+    }
+
+    if (
+      indice === preguntas.length - 1
+    ) {
+      finalizar(esSimulacro);
+    } else {
+      cambiarPregunta(indice + 1);
+    }
+  }
+
+  function saltar() {
+    if (
+      esSimulacro ||
+      corregida
+    ) {
+      return;
+    }
+
+    setRespuestas((anteriores) => ({
+      ...anteriores,
+      [indice]: "",
+    }));
+
+    setCorregidas((anteriores) => ({
+      ...anteriores,
+      [indice]: true,
+    }));
+
+    setMostrarPista(false);
+  }
+
+  function repetirFalladas() {
+    const pendientes =
+      resultados
+        .filter(
+          (item) => !item.correcta
+        )
+        .map(
+          (item) => item.calle
+        );
+
+    comenzar(mezclar(pendientes));
+  }
+
+  function volver() {
+    if (
+      fase === "jugando" &&
+      !window.confirm(
+        "Si sales ahora, perderás esta sesión. ¿Quieres continuar?"
+      )
+    ) {
+      return;
+    }
+
+    if (cerrar) {
+      cerrar();
+    } else {
+      setFase("configuracion");
+    }
+  }
+
+  return (
+    <div
+      style={{
+        display: "grid",
+        gap: 18,
+      }}
+    >
+      <div
+        style={{
+          background:
+            "linear-gradient(135deg,#142b40,#244b68)",
+          color: "#ffffff",
+          borderRadius: 18,
+          border: "1px solid " + dorado,
+          padding: 24,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 15,
+          }}
+        >
+          {esSimulacro ? (
+            <ClipboardCheck
+              size={38}
+              color={doradoClaro}
+            />
+          ) : (
+            <GraduationCap
+              size={38}
+              color={doradoClaro}
+            />
+          )}
+
+          <div
+            style={{
+              flex: 1,
+              minWidth: 180,
+            }}
+          >
+            <small
+              style={{
+                color: doradoClaro,
+                fontWeight: 800,
+                letterSpacing: 2,
+              }}
+            >
+              {esSimulacro
+                ? "SIMULACRO DEL BARRIO"
+                : "PRACTICAR CALLES"}
+            </small>
+
+            <h2
+              style={{
+                color: "#ffffff",
+                margin: "8px 0",
+              }}
+            >
+              {nombreBarrio}
+            </h2>
+
+            <p
+              style={{
+                color: "#dce5ed",
+                margin: 0,
+              }}
+            >
+              Cada calle aprendida
+              es un paso hacia tu plaza.
+            </p>
+          </div>
+
+          <button
+            onClick={volver}
+            style={boton}
+          >
+            <ArrowLeft size={18} />
+            Volver
+          </button>
+        </div>
+      </div>
+
+      {cargando ? (
+        <div
+          style={{
+            ...tarjeta,
+            textAlign: "center",
+            padding: 40,
+          }}
+        >
+          <RefreshCw
+            size={32}
+            color={dorado}
+          />
+
+          <h3>Preparando tus calles...</h3>
+        </div>
+      ) : error ? (
+        <div
+          style={{
+            ...tarjeta,
+            textAlign: "center",
+            color: rojo,
+          }}
+        >
+          <AlertCircle size={30} />
+
+          <p>{error}</p>
+
+          <button
+            onClick={() =>
+              setIntento((n) => n + 1)
+            }
+            style={boton}
+          >
+            Volver a intentar
+          </button>
+        </div>
+      ) : !calles.length ? (
+        <div
+          style={{
+            ...tarjeta,
+            textAlign: "center",
+          }}
+        >
+          <MapPin
+            size={35}
+            color={dorado}
+          />
+
+          <h3>
+            Este barrio está en preparación
+          </h3>
+
+          <p>
+            Todavía no dispone de calles
+            localizadas para practicar.
+          </p>
+        </div>
+      ) : fase === "configuracion" ? (
+        <>
+          <div style={tarjeta}>
+            <h2 style={{ color: azul }}>
+              {esSimulacro
+                ? "Configura tu simulacro"
+                : "Prepara tu sesión"}
+            </h2>
+
+            <p>
+              Dispones de{" "}
+              <strong>{calles.length}</strong>{" "}
+              calles localizadas en esta zona.
+            </p>
+
+            <div
+              style={{
+                background: "#fffaf0",
+                borderRadius: 10,
+                padding: 14,
+                marginBottom: 20,
+                fontSize: 13,
+                lineHeight: 1.7,
+              }}
+            >
+              La clasificación de estas
+              calles es provisional.
+              Comprueba las denominaciones
+              con el plano de la academia.
+            </div>
+
+            <h3>Número de preguntas</h3>
+
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+              }}
+            >
+              {Array.from(
+                new Set([
+                  ...[5, 10, 15, 20, 30, 50]
+                    .filter(
+                      (n) => n < calles.length
+                    ),
+                  calles.length,
+                ])
+              ).map((numero) => (
+                <button
+                  key={numero}
+                  onClick={() =>
+                    setCantidad(numero)
+                  }
+                  style={{
+                    ...boton,
+                    background:
+                      cantidad === numero
+                        ? azul
+                        : "#f4efe5",
+                    color:
+                      cantidad === numero
+                        ? "#ffffff"
+                        : azul,
+                  }}
+                >
+                  {numero === calles.length
+                    ? "Todas (" + numero + ")"
+                    : numero}
+                </button>
+              ))}
+            </div>
+
+            {esSimulacro && (
+              <>
+                <h3>Tiempo disponible</h3>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 10,
+                  }}
+                >
+                  {[0, 5, 10, 15, 20, 30]
+                    .map((tiempo) => (
+                      <button
+                        key={tiempo}
+                        onClick={() =>
+                          setMinutos(tiempo)
+                        }
+                        style={{
+                          ...boton,
+                          background:
+                            minutos === tiempo
+                              ? azul
+                              : "#f4efe5",
+                          color:
+                            minutos === tiempo
+                              ? "#ffffff"
+                              : azul,
+                        }}
+                      >
+                        {tiempo
+                          ? tiempo + " min"
+                          : "Sin límite"}
+                      </button>
+                    ))}
+                </div>
+              </>
+            )}
+
+            <div
+              style={{
+                marginTop: 25,
+                background: "#f4efe5",
+                borderRadius: 12,
+                padding: 18,
+                lineHeight: 1.8,
+              }}
+            >
+              <strong>
+                Instrucciones
+              </strong>
+
+              <ul>
+                <li>
+                  Identifica la calle
+                  señalada en dorado.
+                </li>
+
+                <li>
+                  Escribe su nombre
+                  completo.
+                </li>
+
+                <li>
+                  Respeta las tildes,
+                  mayúsculas y artículos.
+                </li>
+
+                <li>
+                  {esSimulacro
+                    ? "No tendrás pistas durante el examen."
+                    : "Puedes utilizar una pista si la necesitas."}
+                </li>
+
+                <li>
+                  {esSimulacro
+                    ? "Recibirás la corrección al finalizar."
+                    : "Recibirás la corrección de cada respuesta."}
+                </li>
+              </ul>
+            </div>
+
+            <button
+              onClick={() => comenzar()}
+              style={{
+                ...boton,
+                width: "100%",
+                marginTop: 20,
+                padding: 16,
+                fontSize: 16,
+              }}
+            >
+              {esSimulacro
+                ? "Comenzar simulacro"
+                : "Comenzar práctica"}
+
+              <ArrowRight size={20} />
+            </button>
+          </div>
+        </>
+      ) : fase === "jugando" && actual ? (
+        <>
+          <div
+            style={{
+              ...tarjeta,
+              display: "flex",
+              justifyContent:
+                "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 15,
+            }}
+          >
+            <div>
+              <small>Pregunta</small>
+
+              <h2
+                style={{
+                  margin: "5px 0",
+                  color: azul,
+                }}
+              >
+                {indice + 1} de{" "}
+                {preguntas.length}
+              </h2>
+            </div>
+
+            <div>
+              <small>Contestadas</small>
+
+              <h2
+                style={{
+                  margin: "5px 0",
+                  color: dorado,
+                }}
+              >
+                {contestadas}
+              </h2>
+            </div>
+
+            <div
+              style={{
+                color:
+                  limite > 0 &&
+                  segundos <= 60
+                    ? rojo
+                    : azul,
+              }}
+            >
+              <Clock size={22} />
+
+              <h2
+                style={{
+                  margin: "5px 0",
+                }}
+              >
+                {formatearTiempo(
+                  segundos
+                )}
+              </h2>
+            </div>
+          </div>
+
+          <div
+            style={{
+              height: 9,
+              background: "#e5e7eb",
+              borderRadius: 20,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                width:
+                  ((indice + 1) /
+                    preguntas.length) *
+                    100 +
+                  "%",
+                height: "100%",
+                background: dorado,
+                transition: "width 0.2s",
+              }}
+            />
+          </div>
+
+          {esSimulacro && (
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 7,
+              }}
+            >
+              {preguntas.map(
+                (_, posicion) => (
+                  <button
+                    key={posicion}
+                    onClick={() =>
+                      cambiarPregunta(
+                        posicion
+                      )
+                    }
+                    style={{
+                      ...boton,
+                      minWidth: 42,
+                      padding: 10,
+                      background:
+                        posicion === indice
+                          ? azul
+                          : respuestas[
+                              posicion
+                            ]?.trim()
+                          ? "#e5d6b7"
+                          : "#f1f3f5",
+                      color:
+                        posicion === indice
+                          ? "#ffffff"
+                          : azul,
+                    }}
+                  >
+                    {posicion + 1}
+                  </button>
+                )
+              )}
+            </div>
+          )}
+
+          <div style={tarjeta}>
+            <h2
+              style={{
+                color: azul,
+                textAlign: "center",
+              }}
+            >
+              ¿Qué calle está señalada?
+            </h2>
+
+            <MapaPregunta
+              key={indice}
+              calle={actual}
+              color={
+                !esSimulacro && corregida
+                  ? correcta
+                    ? verde
+                    : rojo
+                  : dorado
+              }
+            />
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+
+                if (esSimulacro) {
+                  siguiente();
+                } else if (corregida) {
+                  siguiente();
+                } else {
+                  comprobar();
+                }
+              }}
+              style={{
+                display: "grid",
+                gap: 14,
+                marginTop: 20,
+              }}
+            >
+              <label
+                htmlFor="respuesta-distrito"
+                style={{
+                  fontWeight: 800,
+                }}
+              >
+                Escribe el nombre completo
+              </label>
+
+              <input
+                id="respuesta-distrito"
+                value={respuesta}
+                onChange={(e) =>
+                  cambiarRespuesta(
+                    e.target.value
+                  )
+                }
+                disabled={
+                  !esSimulacro &&
+                  corregida
+                }
+                placeholder="Nombre de la calle..."
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: 16,
+                  border:
+                    "2px solid " + dorado,
+                  borderRadius: 10,
+                  fontSize: 17,
+                  color: azul,
+                  background: "#ffffff",
+                }}
+              />
+
+              {!esSimulacro &&
+                !corregida && (
+                  <>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 10,
+                      }}
+                    >
+                      <button
+                        type="submit"
+                        disabled={
+                          !respuesta.trim()
+                        }
+                        style={{
+                          ...boton,
+                          opacity:
+                            respuesta.trim()
+                              ? 1
+                              : 0.5,
+                        }}
+                      >
+                        <CheckCircle
+                          size={18}
+                        />
+
+                        Comprobar
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMostrarPista(
+                            !mostrarPista
+                          )
+                        }
+                        style={{
+                          ...boton,
+                          background:
+                            "#f4efe5",
+                          color: azul,
+                        }}
+                      >
+                        <Lightbulb
+                          size={18}
+                        />
+
+                        {mostrarPista
+                          ? "Ocultar pista"
+                          : "Ver pista"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={saltar}
+                        style={{
+                          ...boton,
+                          background:
+                            "#f4efe5",
+                          color: azul,
+                        }}
+                      >
+                        Saltar
+                      </button>
+                    </div>
+
+                    {mostrarPista && (
+                      <div
+                        style={{
+                          background:
+                            "#fff4d8",
+                          borderRadius: 10,
+                          padding: 16,
+                          color: azul,
+                        }}
+                      >
+                        <strong>Pista: </strong>
+
+                        {actual.nombre
+                          .split(" ")
+                          .map((palabra) =>
+                            palabra.length <= 2
+                              ? palabra
+                              : palabra[0] +
+                                "·".repeat(
+                                  palabra.length - 1
+                                )
+                          )
+                          .join(" ")}
+                      </div>
+                    )}
+                  </>
+                )}
+
+              {!esSimulacro &&
+                corregida && (
+                  <>
+                    <div
+                      style={{
+                        background: correcta
+                          ? "#e8f4eb"
+                          : "#fff0f0",
+                        color: correcta
+                          ? verde
+                          : rojo,
+                        borderRadius: 12,
+                        padding: 20,
+                      }}
+                    >
+                      {correcta ? (
+                        <CheckCircle
+                          size={28}
+                        />
+                      ) : (
+                        <XCircle
+                          size={28}
+                        />
+                      )}
+
+                      <h3>
+                        {correcta
+                          ? "¡Respuesta correcta!"
+                          : "Vamos a aprenderla"}
+                      </h3>
+
+                      <p>
+                        Nombre correcto:
+                      </p>
+
+                      <strong
+                        style={{
+                          fontSize: 19,
+                        }}
+                      >
+                        {actual.nombre}
+                      </strong>
+                    </div>
+
+                    <button
+                      type="submit"
+                      style={boton}
+                    >
+                      {indice ===
+                      preguntas.length - 1
+                        ? "Ver resultados"
+                        : "Siguiente calle"}
+
+                      <ArrowRight
+                        size={18}
+                      />
+                    </button>
+                  </>
+                )}
+
+              {esSimulacro && (
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent:
+                      "space-between",
+                    gap: 10,
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={indice === 0}
+                    onClick={() =>
+                      cambiarPregunta(
+                        indice - 1
+                      )
+                    }
+                    style={{
+                      ...boton,
+                      opacity:
+                        indice === 0
+                          ? 0.5
+                          : 1,
+                    }}
+                  >
+                    <ArrowLeft size={18} />
+                    Anterior
+                  </button>
+
+                  <button
+                    type="submit"
+                    style={boton}
+                  >
+                    {indice ===
+                    preguntas.length - 1
+                      ? "Finalizar"
+                      : "Siguiente"}
+
+                    <ArrowRight size={18} />
+                  </button>
+                </div>
+              )}
+            </form>
+          </div>
+
+          {esSimulacro && (
+            <button
+              onClick={() =>
+                finalizar(true)
+              }
+              style={{
+                ...boton,
+                background: "#f4efe5",
+                color: azul,
+              }}
+            >
+              <ClipboardCheck size={18} />
+              Entregar simulacro
+            </button>
+          )}
+        </>
+      ) : fase === "resultado" ? (
+        <>
+          <div
+            style={{
+              background: azul,
+              color: "#ffffff",
+              borderRadius: 18,
+              border:
+                "1px solid " + dorado,
+              padding: 30,
+              textAlign: "center",
+            }}
+          >
+            <Trophy
+              size={45}
+              color={doradoClaro}
+            />
+
+            <h2
+              style={{
+                color: "#ffffff",
+              }}
+            >
+              {esSimulacro
+                ? "Simulacro finalizado"
+                : "Práctica completada"}
+            </h2>
+
+            <p>{nombreBarrio}</p>
+
+            <div
+              style={{
+                fontSize: 65,
+                fontWeight: 800,
+                color: doradoClaro,
+              }}
+            >
+              {nota.toFixed(2)}
+            </div>
+
+            <p>Nota sobre 10</p>
+
+            <p>
+              Tiempo empleado:{" "}
+              {formatearTiempo(duracion)}
+            </p>
+          </div>
+
+          <MotivacionResultado
+            key={inicio}
+            nota={nota}
+          />
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit,minmax(110px,1fr))",
+              gap: 12,
+            }}
+          >
+            {[
+              {
+                nombre: "Preguntas",
+                valor: preguntas.length,
+                color: azul,
+              },
+              {
+                nombre: "Aciertos",
+                valor: aciertos,
+                color: verde,
+              },
+              {
+                nombre: "Fallos",
+                valor: fallos,
+                color: rojo,
+              },
+              {
+                nombre: "En blanco",
+                valor: blancas,
+                color: dorado,
+              },
+            ].map((item) => (
+              <div
+                key={item.nombre}
+                style={{
+                  ...tarjeta,
+                  textAlign: "center",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 30,
+                    fontWeight: 800,
+                    color: item.color,
+                  }}
+                >
+                  {item.valor}
+                </div>
+
+                <small>
+                  {item.nombre}
+                </small>
+              </div>
+            ))}
+          </div>
+
+          <div style={tarjeta}>
+            <h2>
+              Revisión de respuestas
+            </h2>
+
+            <div
+              style={{
+                display: "grid",
+                gap: 12,
+              }}
+            >
+              {resultados.map(
+                (item, posicion) => (
+                  <div
+                    key={
+                      item.calle.nombre +
+                      posicion
+                    }
+                    style={{
+                      background:
+                        item.correcta
+                          ? "#eef8f0"
+                          : "#fff3f3",
+                      border:
+                        "1px solid " +
+                        (item.correcta
+                          ? "#b8ddc1"
+                          : "#eacaca"),
+                      borderRadius: 12,
+                      padding: 16,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        color:
+                          item.correcta
+                            ? verde
+                            : rojo,
+                      }}
+                    >
+                      {item.correcta ? (
+                        <CheckCircle
+                          size={23}
+                        />
+                      ) : (
+                        <XCircle
+                          size={23}
+                        />
+                      )}
+
+                      <strong>
+                        {posicion + 1}.{" "}
+                        {item.calle.nombre}
+                      </strong>
+                    </div>
+
+                    <p
+                      style={{
+                        fontSize: 14,
+                      }}
+                    >
+                      Tu respuesta:{" "}
+                      {item.respuesta ||
+                        "Sin responder"}
+                    </p>
+
+                    <button
+                      onClick={() =>
+                        setRevisionMapa(
+                          revisionMapa ===
+                          posicion
+                            ? null
+                            : posicion
+                        )
+                      }
+                      style={{
+                        ...boton,
+                        fontSize: 12,
+                      }}
+                    >
+                      <MapPin size={16} />
+
+                      {revisionMapa ===
+                      posicion
+                        ? "Ocultar mapa"
+                        : "Ver en el mapa"}
+                    </button>
+
+                    {revisionMapa ===
+                      posicion && (
+                      <div
+                        style={{
+                          marginTop: 15,
+                        }}
+                      >
+                        <MapaPregunta
+                          calle={item.calle}
+                          color={
+                            item.correcta
+                              ? verde
+                              : rojo
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+
+          <div
+            style={{
+              ...tarjeta,
+              background: "#fffaf0",
+              fontSize: 13,
+              lineHeight: 1.7,
+            }}
+          >
+            <strong>
+              Resultado de entrenamiento
+            </strong>
+
+            <p>
+              Esta sesión todavía no se
+              incorpora al historial general
+              ni al calendario.
+              La nota se calcula sin
+              penalización por errores.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            {fallos + blancas > 0 && (
+              <button
+                onClick={repetirFalladas}
+                style={boton}
+              >
+                <RefreshCw size={18} />
+                Repetir calles falladas
+              </button>
+            )}
+
+            <button
+              onClick={() =>
+                setFase("configuracion")
+              }
+              style={boton}
+            >
+              <GraduationCap size={18} />
+
+              {esSimulacro
+                ? "Nuevo simulacro"
+                : "Nueva práctica"}
+            </button>
+
+            <button
+              onClick={volver}
+              style={{
+                ...boton,
+                background: "#f4efe5",
+                color: azul,
+              }}
+            >
+              <ArrowLeft size={18} />
+              Volver al barrio
+            </button>
+          </div>
+        </>
+      ) : null}
+
+      <div
+        style={{
+          background: azul,
+          color: "#ffffff",
+          borderRadius: 16,
+          border: "1px solid " + dorado,
+          padding: 24,
+          textAlign: "center",
+        }}
+      >
+        <Heart
+          size={27}
+          color={doradoClaro}
+        />
+
+        <h3
+          style={{
+            color: doradoClaro,
+          }}
+        >
+          Confía en ti.
+        </h3>
+
+        <p
+          style={{
+            lineHeight: 1.8,
+          }}
+        >
+          Algún día recorrerás estas calles
+          con el uniforme por el que tanto
+          estás luchando. Todo tu esfuerzo
+          habrá merecido la pena.
+        </p>
+
+        <p
+          style={{
+            fontFamily: "cursive",
+            fontSize: 23,
+            color: doradoClaro,
+          }}
+        >
+          Con todo mi amor,
+          Carol Glez. ♡
+        </p>
+      </div>
+    </div>
+  );
+}
