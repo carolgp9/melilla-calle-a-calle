@@ -11,7 +11,6 @@ import {
   Move,
   MapPin,
   Route,
-  Landmark,
   ClipboardList,
   RotateCcw,
   CalendarDays,
@@ -62,6 +61,14 @@ const RutasMelilla = dynamic(
   }
 );
 
+const SimulacroMelilla = dynamic(
+  () => import("./SimulacroMelilla"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando el simulacro de examen...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -99,18 +106,11 @@ const modules = [
     active: true,
   },
   {
-    id: "lugares",
-    title: "Lugares de interés",
-    description: "Edificios oficiales, colegios, plazas y servicios públicos.",
-    icon: Landmark,
-    active: false,
-  },
-  {
     id: "examen",
     title: "Simulacros de examen",
-    description: "Pon a prueba tus conocimientos del callejero.",
+    description: "Identifica las calles señaladas en el mapa real de Melilla y escribe su nombre exacto.",
     icon: ClipboardList,
-    active: false,
+    active: true,
   },
   {
     id: "errores",
@@ -138,16 +138,35 @@ const modules = [
 export default function Home() {
   const [section, setSection] = useState("inicio");
 
+  function volverInicio() {
+    if (section === "examen") {
+      const confirmar = window.confirm(
+        "¿Quieres volver al inicio? Si tienes un examen en curso, perderás las respuestas que todavía no hayas entregado."
+      );
+
+      if (!confirmar) return;
+    }
+
+    setSection("inicio");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
+
   return (
     <main>
       <header className="hero">
         <Shield size={25} color="#c6a46c" />
 
-        <div style={{
-          fontSize: 12,
-          letterSpacing: 3,
-          marginTop: 10
-        }}>
+        <div
+          style={{
+            fontSize: 12,
+            letterSpacing: 3,
+            marginTop: 10,
+          }}
+        >
           PREPARACIÓN POLICÍA LOCAL
         </div>
 
@@ -164,11 +183,14 @@ export default function Home() {
       <section className="container">
         {section === "inicio" ? (
           <>
-            <div style={{
-              marginBottom: 28,
-              textAlign: "center"
-            }}>
+            <div
+              style={{
+                marginBottom: 28,
+                textAlign: "center",
+              }}
+            >
               <h2>¡Bienvenida, Lucía!</h2>
+
               <p style={{ color: "#718096" }}>
                 Tu espacio personal para dominar el callejero de Melilla.
               </p>
@@ -186,6 +208,7 @@ export default function Home() {
                     <Icon size={34} />
 
                     <h2>{module.title}</h2>
+
                     <p>{module.description}</p>
 
                     <button
@@ -194,9 +217,10 @@ export default function Home() {
                       onClick={() => {
                         if (module.active) {
                           setSection(module.id);
+
                           window.scrollTo({
                             top: 0,
-                            behavior: "smooth"
+                            behavior: "smooth",
                           });
                         }
                       }}
@@ -208,7 +232,7 @@ export default function Home() {
                         opacity: module.active ? 1 : 0.6,
                         cursor: module.active
                           ? "pointer"
-                          : "default"
+                          : "default",
                       }}
                     >
                       {module.active
@@ -225,14 +249,16 @@ export default function Home() {
               })}
             </div>
 
-            <div style={{
-              background: "#142b40",
-              color: "white",
-              borderRadius: 18,
-              padding: 28,
-              marginTop: 30,
-              textAlign: "center"
-            }}>
+            <div
+              style={{
+                background: "#142b40",
+                color: "white",
+                borderRadius: 18,
+                padding: 28,
+                marginTop: 30,
+                textAlign: "center",
+              }}
+            >
               <Heart size={25} color="#c6a46c" />
 
               <h3>Un sueño, una meta, una plaza.</h3>
@@ -247,12 +273,12 @@ export default function Home() {
           <>
             <button
               className="btn"
-              onClick={() => setSection("inicio")}
+              onClick={volverInicio}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                marginBottom: 25
+                marginBottom: 25,
               }}
             >
               <ArrowLeft size={18} />
@@ -268,19 +294,24 @@ export default function Home() {
             {section === "encuentra" && <EncuentraCalle />}
 
             {section === "rutas" && <RutasMelilla />}
+
+            {section === "examen" && <SimulacroMelilla />}
           </>
         )}
       </section>
 
       <footer>
         <p>Melilla, calle a calle · 2026</p>
+
         <p>Creado con amor para Lucía.</p>
 
-        <p style={{
-          fontFamily: "cursive",
-          fontSize: 21,
-          color: "#b4955d"
-        }}>
+        <p
+          style={{
+            fontFamily: "cursive",
+            fontSize: 21,
+            color: "#b4955d",
+          }}
+        >
           Carol Glez.
         </p>
       </footer>
