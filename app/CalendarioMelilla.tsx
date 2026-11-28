@@ -23,6 +23,10 @@ import {
   type DatosMelilla,
 } from "./SincronizacionMelilla";
 
+import {
+  MotivacionObjetivo,
+} from "./MotivacionLucia";
+
 type Simulacro = {
   id: string;
   fecha: string;
@@ -100,11 +104,9 @@ function fechaLocal(fecha: Date) {
 
 function formatoTiempo(segundos: number) {
   const horas = Math.floor(segundos / 3600);
-
   const minutos = Math.floor(
     (segundos % 3600) / 60
   );
-
   const resto = segundos % 60;
 
   if (horas > 0) {
@@ -250,6 +252,12 @@ export default function CalendarioMelilla() {
   const [ocupado, setOcupado] =
     useState(false);
 
+  const [objetivoCelebrado, setObjetivoCelebrado] =
+    useState<string | null>(null);
+
+  const [numeroCelebracion, setNumeroCelebracion] =
+    useState(0);
+
   const ocupadoRef = useRef(false);
 
   const bloqueado =
@@ -272,6 +280,7 @@ export default function CalendarioMelilla() {
     setOcupado(true);
     setMensaje("");
     setExito("");
+    setObjetivoCelebrado(null);
 
     try {
       const correcto = await guardar(
@@ -385,19 +394,31 @@ export default function CalendarioMelilla() {
 
     if (!objetivo) return;
 
-    await guardarObjetivos(
+    const nuevoEstado = !objetivo.completado;
+
+    const correcto = await guardarObjetivos(
       objetivos.map((item) =>
         item.id === id
           ? {
               ...item,
-              completado: !item.completado,
+              completado: nuevoEstado,
             }
           : item
       ),
-      objetivo.completado
-        ? "Objetivo marcado como pendiente."
-        : "¡Objetivo completado!"
+      nuevoEstado
+        ? "¡Objetivo completado!"
+        : "Objetivo marcado como pendiente."
     );
+
+    if (correcto && nuevoEstado) {
+      setObjetivoCelebrado(id);
+
+      setNumeroCelebracion(
+        (anterior) => anterior + 1
+      );
+    } else {
+      setObjetivoCelebrado(null);
+    }
   }
 
   async function eliminarObjetivo(id: string) {
@@ -464,6 +485,7 @@ export default function CalendarioMelilla() {
     setNuevoObjetivo("");
     setMensaje("");
     setExito("");
+    setObjetivoCelebrado(null);
   }
 
   function cambiarMes(direccion: number) {
@@ -1344,6 +1366,21 @@ export default function CalendarioMelilla() {
                 </button>
               </div>
             )}
+
+            {/* MENSAJE PERSONAL AL COMPLETAR OBJETIVO */}
+
+            {objetivoCelebrado === objetivo.id &&
+              objetivo.completado && (
+                <MotivacionObjetivo
+                  key={
+                    objetivo.id +
+                    "-" +
+                    numeroCelebracion
+                  }
+                  completado={true}
+                />
+              )}
+
           </div>
         ))}
 
