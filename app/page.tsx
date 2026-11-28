@@ -77,6 +77,14 @@ const RepasarErrores = dynamic(
   }
 );
 
+const CalendarioMelilla = dynamic(
+  () => import("./CalendarioMelilla"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando tu calendario de estudio...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -130,9 +138,9 @@ const modules = [
   {
     id: "calendario",
     title: "Mi calendario",
-    description: "Organiza y registra tus sesiones de estudio.",
+    description: "Organiza tus objetivos de estudio y consulta automáticamente tus simulacros, notas y actividad mensual.",
     icon: CalendarDays,
-    active: false,
+    active: true,
   },
   {
     id: "evolucion",
@@ -306,6 +314,8 @@ export default function Home() {
             {section === "examen" && <SimulacroMelilla />}
 
             {section === "errores" && <RepasarErrores />}
+
+            {section === "calendario" && <CalendarioMelilla />}
           </>
         )}
       </section>
