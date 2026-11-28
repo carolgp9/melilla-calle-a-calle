@@ -69,6 +69,14 @@ const SimulacroMelilla = dynamic(
   }
 );
 
+const RepasarErrores = dynamic(
+  () => import("./RepasarErrores"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando tu repaso personalizado...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -115,9 +123,9 @@ const modules = [
   {
     id: "errores",
     title: "Repasar errores",
-    description: "Practica las calles que todavía no dominas.",
+    description: "Practica automáticamente las calles que has fallado en tus simulacros hasta conseguir dominarlas.",
     icon: RotateCcw,
-    active: false,
+    active: true,
   },
   {
     id: "calendario",
@@ -296,6 +304,8 @@ export default function Home() {
             {section === "rutas" && <RutasMelilla />}
 
             {section === "examen" && <SimulacroMelilla />}
+
+            {section === "errores" && <RepasarErrores />}
           </>
         )}
       </section>
