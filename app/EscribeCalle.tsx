@@ -1,20 +1,64 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+
+import {
+  MapContainer,
+  Polyline,
+  useMap,
+} from "react-leaflet";
+
+import MapaBase from "./MapaBase";
+
 import {
   cargarCalles,
   normalizarNombre,
   type Calle,
 } from "./calles";
 
-export default function EscribeCalle() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const highlightRef = useRef<L.FeatureGroup | null>(null);
+function AjustarMapa({
+  calle,
+}: {
+  calle: Calle | null;
+}) {
+  const mapa = useMap();
 
+  useEffect(() => {
+    if (!calle) return;
+
+    const limites = L.latLngBounds(
+      calle.trazados.flat()
+    );
+
+    if (!limites.isValid()) return;
+
+    const ajustar = () => {
+      mapa.invalidateSize();
+
+      mapa.fitBounds(limites, {
+        padding: [70, 70],
+        maxZoom: 17,
+        animate: false,
+      });
+    };
+
+    ajustar();
+
+    const temporizador = setTimeout(
+      ajustar,
+      200
+    );
+
+    return () => clearTimeout(temporizador);
+  }, [calle, mapa]);
+
+  return null;
+}
+
+export default function EscribeCalle() {
   const [calles, setCalles] = useState<Calle[]>([]);
   const [actual, setActual] = useState<Calle | null>(null);
   const [respuesta, setRespuesta] = useState("");
@@ -26,46 +70,36 @@ export default function EscribeCalle() {
   const [errorCarga, setErrorCarga] = useState("");
 
   useEffect(() => {
-    if (!containerRef.current) return;
-
     let cancelado = false;
-
-    const map = L.map(containerRef.current, {
-      center: [35.2905, -2.9381],
-      zoom: 15,
-      minZoom: 12,
-      maxZoom: 19,
-    });
-
-    mapRef.current = map;
 
     cargarCalles()
       .then((datos) => {
         if (cancelado) return;
 
-        if (!datos.length) {
-          throw new Error("No hay calles disponibles.");
+        const validas = datos.filter(
+          (calle) =>
+            calle.trazados.some(
+              (trazado) => trazado.length >= 2
+            )
+        );
+
+        if (!validas.length) {
+          throw new Error(
+            "No hay calles disponibles."
+          );
         }
 
-        datos.forEach((calle) => {
-          calle.trazados.forEach((trazado) => {
-            L.polyline(trazado, {
-              color: "#b5bec8",
-              weight: 3,
-              opacity: 0.9,
-              interactive: false,
-            }).addTo(map);
-          });
-        });
-
-        setCalles(datos);
+        setCalles(validas);
 
         setActual(
-          datos[Math.floor(Math.random() * datos.length)]
+          validas[
+            Math.floor(
+              Math.random() * validas.length
+            )
+          ]
         );
 
         setCargando(false);
-        map.invalidateSize();
       })
       .catch(() => {
         if (cancelado) return;
@@ -79,39 +113,8 @@ export default function EscribeCalle() {
 
     return () => {
       cancelado = true;
-      map.remove();
-      mapRef.current = null;
-      highlightRef.current = null;
     };
   }, []);
-
-  useEffect(() => {
-    const map = mapRef.current;
-
-    if (!map || !actual) return;
-
-    if (highlightRef.current) {
-      map.removeLayer(highlightRef.current);
-    }
-
-    const grupo = L.featureGroup();
-
-    actual.trazados.forEach((trazado) => {
-      L.polyline(trazado, {
-        color: "#d4a43b",
-        weight: 7,
-        opacity: 1,
-      }).addTo(grupo);
-    });
-
-    grupo.addTo(map);
-    highlightRef.current = grupo;
-
-    map.fitBounds(grupo.getBounds(), {
-      padding: [70, 70],
-      maxZoom: 17,
-    });
-  }, [actual]);
 
   function comprobar() {
     if (!actual || !respuesta.trim() || resultado) {
@@ -143,13 +146,24 @@ export default function EscribeCalle() {
     if (!opciones.length) return;
 
     setActual(
-      opciones[Math.floor(Math.random() * opciones.length)]
+      opciones[
+        Math.floor(
+          Math.random() * opciones.length
+        )
+      ]
     );
 
     setRespuesta("");
     setResultado("");
     setPista(false);
   }
+
+  const colorCalle =
+    resultado === "correcto"
+      ? "#26945b"
+      : resultado === "incorrecto"
+        ? "#dc5656"
+        : "#d4a43b";
 
   return (
     <section>
@@ -195,7 +209,8 @@ export default function EscribeCalle() {
             {aciertos + errores === 0
               ? 0
               : Math.round(
-                  aciertos / (aciertos + errores) * 100
+                  aciertos /
+                  (aciertos + errores) * 100
                 )}%
           </strong>
           <p>Precisión</p>
@@ -209,6 +224,7 @@ export default function EscribeCalle() {
       {errorCarga && (
         <div className="card">
           <p>{errorCarga}</p>
+
           <button
             className="btn"
             onClick={() => window.location.reload()}
@@ -218,17 +234,62 @@ export default function EscribeCalle() {
         </div>
       )}
 
-      <div
-        ref={containerRef}
+      <MapContainer
+        center={[35.2905, -2.9381]}
+        zoom={15}
+        minZoom={12}
+        maxZoom={19}
+        preferCanvas={true}
         className="map-container"
         style={{
-          background: "#f0f2f5",
+          width: "100%",
+          height: 550,
+          background: "#eee9df",
           border: "2px solid #c6a46c",
+          borderRadius: 14,
           zIndex: 1,
+          boxSizing: "border-box",
         }}
-      />
+      >
 
-      <p style={{ fontSize: 12 }}>
+        <MapaBase />
+
+        <AjustarMapa calle={actual} />
+
+        {actual && (
+          <>
+            <Polyline
+              positions={actual.trazados}
+              pathOptions={{
+                color: "#142b40",
+                weight: 11,
+                opacity: 0.9,
+                lineCap: "round",
+                lineJoin: "round",
+                interactive: false,
+              }}
+            />
+
+            <Polyline
+              positions={actual.trazados}
+              pathOptions={{
+                color: colorCalle,
+                weight: 7,
+                opacity: 1,
+                lineCap: "round",
+                lineJoin: "round",
+                interactive: false,
+              }}
+            />
+          </>
+        )}
+
+      </MapContainer>
+
+      <p style={{
+        fontSize: 12,
+        color: "#718096",
+      }}>
         Datos cartográficos ©{" "}
         <a
           href="https://www.openstreetmap.org/copyright"
@@ -237,10 +298,14 @@ export default function EscribeCalle() {
         >
           OpenStreetMap contributors
         </a>
+        {" "}· Geofabrik · ODbL
       </p>
 
       {actual && (
-        <div className="card" style={{ marginTop: 20 }}>
+        <div
+          className="card"
+          style={{ marginTop: 20 }}
+        >
           <h2>¿Cómo se llama esta calle?</h2>
 
           <form onSubmit={(e) => {
@@ -258,6 +323,7 @@ export default function EscribeCalle() {
               style={{
                 width: "100%",
                 marginBottom: 15,
+                boxSizing: "border-box",
               }}
             />
 
@@ -269,7 +335,9 @@ export default function EscribeCalle() {
               <button
                 className="btn"
                 type="submit"
-                disabled={!respuesta.trim() || !!resultado}
+                disabled={
+                  !respuesta.trim() || !!resultado
+                }
               >
                 Comprobar respuesta
               </button>
@@ -290,13 +358,20 @@ export default function EscribeCalle() {
           </form>
 
           {pista && !resultado && (
-            <p>
+            <div style={{
+              background: "#f5eddc",
+              color: "#806433",
+              padding: 15,
+              borderRadius: 10,
+              marginTop: 15,
+            }}>
               Pista: el nombre comienza por{" "}
               <strong>
                 {normalizarNombre(actual.nombre)
-                  .slice(0, 3).toUpperCase()}...
+                  .slice(0, 3)
+                  .toUpperCase()}...
               </strong>
-            </p>
+            </div>
           )}
 
           {resultado && (
@@ -319,7 +394,8 @@ export default function EscribeCalle() {
               </strong>
 
               <p>
-                La calle es: {actual.nombre}
+                La calle es:{" "}
+                <strong>{actual.nombre}</strong>
               </p>
 
               <button
