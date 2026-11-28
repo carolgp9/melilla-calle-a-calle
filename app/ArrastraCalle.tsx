@@ -14,35 +14,67 @@ import { cargarCalles, Calle } from "./calles";
 
 type Punto = [number, number];
 
-function centro(calle: Calle): Punto {
-  const tramo = [...calle.trazados].sort(
-    (a, b) => b.length - a.length
-  )[0];
+function longitud(tramo: Punto[]) {
+  let total = 0;
 
-  return tramo[Math.floor(tramo.length / 2)];
+  for (let i = 1; i < tramo.length; i++) {
+    total += L.latLng(tramo[i - 1]).distanceTo(tramo[i]);
+  }
+
+  return total;
 }
 
-function orientacion(calle: Calle) {
-  const tramo = [...calle.trazados].sort(
-    (a, b) => b.length - a.length
-  )[0];
+function tramoPrincipal(calle: Calle): Punto[] {
+  return [...calle.trazados]
+    .filter((t) => t.length >= 2)
+    .sort((a, b) => longitud(b) - longitud(a))[0];
+}
 
-  const medio = Math.floor(tramo.length / 2);
-  const a = tramo[Math.max(0, medio - 1)];
-  const b = tramo[Math.min(tramo.length - 1, medio + 1)];
+function posicion(calle: Calle) {
+  const tramo = tramoPrincipal(calle);
+  const mitad = longitud(tramo) / 2;
+  let acumulado = 0;
 
-  const dx =
-    (b[1] - a[1]) *
-    Math.cos((a[0] * Math.PI) / 180);
+  for (let i = 1; i < tramo.length; i++) {
+    const a = tramo[i - 1];
+    const b = tramo[i];
 
-  const dy = -(b[0] - a[0]);
+    const distancia = L.latLng(a).distanceTo(b);
 
-  let angulo = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (distancia > 0 && acumulado + distancia >= mitad) {
+      const proporcion = (mitad - acumulado) / distancia;
 
-  if (angulo > 90) angulo -= 180;
-  if (angulo < -90) angulo += 180;
+      const punto: Punto = [
+        a[0] + (b[0] - a[0]) * proporcion,
+        a[1] + (b[1] - a[1]) * proporcion,
+      ];
 
-  return angulo;
+      const dx =
+        (b[1] - a[1]) *
+        Math.cos((a[0] * Math.PI) / 180);
+
+      const dy = -(b[0] - a[0]);
+
+      let angulo = Math.atan2(dy, dx) * 180 / Math.PI;
+
+      if (angulo > 90) angulo -= 180;
+      if (angulo < -90) angulo += 180;
+
+      return { punto, angulo };
+    }
+
+    acumulado += distancia;
+  }
+
+  return { punto: tramo[0], angulo: 0 };
+}
+
+function centro(calle: Calle): Punto {
+  return posicion(calle).punto;
+}
+
+function distancia(a: Calle, b: Calle) {
+  return L.latLng(centro(a)).distanceTo(centro(b));
 }
 
 function escapar(texto: string) {
@@ -69,17 +101,88 @@ function AjustarMapa({ calles }: { calles: Calle[] }) {
   const mapa = useMap();
 
   useEffect(() => {
-    const puntos = calles.flatMap((c) =>
-      c.trazados.flat()
-    );
+    const puntos = calles.map(centro);
 
     if (puntos.length) {
+      mapa.invalidateSize();
+
       mapa.fitBounds(L.latLngBounds(puntos), {
         padding: [85, 85],
-        maxZoom: 18,
+        maxZoom: 19,
       });
     }
   }, [calles, mapa]);
+
+  return null;
+}
+
+function SoltarEnMapa({
+  calles,
+  colocar,
+  corregido,
+}: {
+  calles: Calle[];
+  colocar: (i: number, nombre: string) => void;
+  corregido: boolean;
+}) {
+  const mapa = useMap();
+
+  useEffect(() => {
+    const contenedor = mapa.getContainer();
+
+    function permitir(e: DragEvent) {
+      if (!corregido) {
+        e.preventDefault();
+      }
+    }
+
+    function soltar(e: DragEvent) {
+      e.preventDefault();
+
+      if (corregido) return;
+
+      const nombre = e.dataTransfer?.getData("text/plain");
+
+      if (!nombre) return;
+
+      const punto = mapa.mouseEventToLayerPoint(e);
+
+      let mejorIndice = -1;
+      let menorDistancia = 30;
+
+      calles.forEach((calle, indice) => {
+        calle.trazados.forEach((tramo) => {
+          for (let i = 1; i < tramo.length; i++) {
+            const a = mapa.latLngToLayerPoint(tramo[i - 1]);
+            const b = mapa.latLngToLayerPoint(tramo[i]);
+
+            const d = L.LineUtil.pointToSegmentDistance(
+              punto,
+              a,
+              b
+            );
+
+            if (d < menorDistancia) {
+              menorDistancia = d;
+              mejorIndice = indice;
+            }
+          }
+        });
+      });
+
+      if (mejorIndice !== -1) {
+        colocar(mejorIndice, nombre);
+      }
+    }
+
+    contenedor.addEventListener("dragover", permitir);
+    contenedor.addEventListener("drop", soltar);
+
+    return () => {
+      contenedor.removeEventListener("dragover", permitir);
+      contenedor.removeEventListener("drop", soltar);
+    };
+  }, [mapa, calles, colocar, corregido]);
 
   return null;
 }
@@ -101,30 +204,55 @@ export default function ArrastraCalle() {
   const [error, setError] = useState("");
 
   function nuevaRonda(datos: Calle[]) {
-    if (datos.length < 5) return;
+    const candidatas = datos.filter(
+      (c) => longitud(tramoPrincipal(c)) >= 40
+    );
 
-    const inicial =
-      datos[Math.floor(Math.random() * datos.length)];
+    let elegidas: Calle[] = [];
 
-    const punto = centro(inicial);
+    for (let intento = 0; intento < 30; intento++) {
+      const inicial =
+        candidatas[Math.floor(Math.random() * candidatas.length)];
 
-    const cercanas = [...datos].sort((a, b) => {
-      const pa = centro(a);
-      const pb = centro(b);
+      if (!inicial) break;
 
-      const da =
-        (pa[0] - punto[0]) ** 2 +
-        (pa[1] - punto[1]) ** 2;
+      const cercanas = candidatas
+        .filter((c) => distancia(c, inicial) <= 650)
+        .sort(
+          (a, b) =>
+            distancia(a, inicial) - distancia(b, inicial)
+        );
 
-      const db =
-        (pb[0] - punto[0]) ** 2 +
-        (pb[1] - punto[1]) ** 2;
+      const grupo: Calle[] = [inicial];
 
-      return da - db;
-    });
+      for (const calle of cercanas) {
+        if (
+          grupo.every(
+            (otra) =>
+              otra.nombre !== calle.nombre &&
+              distancia(calle, otra) >= 125
+          )
+        ) {
+          grupo.push(calle);
+        }
 
-    const elegidas = mezclar(cercanas.slice(0, 5));
+        if (grupo.length === 5) break;
+      }
 
+      if (grupo.length === 5) {
+        elegidas = mezclar(grupo);
+        break;
+      }
+    }
+
+    if (elegidas.length !== 5) {
+      setError(
+        "No se pudo preparar una ronda. Inténtalo de nuevo."
+      );
+      return;
+    }
+
+    setError("");
     setRonda(elegidas);
     setOpciones(mezclar(elegidas.map((c) => c.nombre)));
     setRespuestas({});
@@ -197,7 +325,23 @@ export default function ArrastraCalle() {
     cursor: "pointer",
   };
 
-  if (error) return <p>{error}</p>;
+  if (error) {
+    return (
+      <div>
+        <p>{error}</p>
+        <button
+          style={boton}
+          onClick={() => {
+            if (calles.length) nuevaRonda(calles);
+            else window.location.reload();
+          }}
+        >
+          Volver a intentar
+        </button>
+      </div>
+    );
+  }
+
   if (!ronda.length) return <p>Cargando callejero...</p>;
 
   return (
@@ -207,9 +351,9 @@ export default function ArrastraCalle() {
         <h2>Arrastra y coloca</h2>
 
         <p>
-          Arrastra cada nombre directamente sobre su calle.
+          Arrastra cada nombre sobre su calle dorada.
           También puedes seleccionar un nombre y pulsar
-          sobre el hueco correspondiente del mapa.
+          directamente sobre la calle.
         </p>
       </div>
 
@@ -281,15 +425,22 @@ export default function ArrastraCalle() {
 
       <MapContainer
         center={[35.2923, -2.9381]}
-        zoom={16}
+        zoom={17}
+        maxZoom={21}
         style={{
-          height: 550,
+          height: 600,
           width: "100%",
           borderRadius: 14,
           background: "#eae8e2",
         }}
       >
         <AjustarMapa calles={ronda} />
+
+        <SoltarEnMapa
+          calles={ronda}
+          colocar={colocar}
+          corregido={corregido}
+        />
 
         {calles.map((calle, i) => (
           <Polyline
@@ -332,7 +483,7 @@ export default function ArrastraCalle() {
         {ronda.map((calle, i) => {
           const respuesta = respuestas[i];
           const correcta = respuesta === calle.nombre;
-          const angulo = orientacion(calle);
+          const { punto, angulo } = posicion(calle);
 
           const fondo = corregido
             ? correcta
@@ -347,7 +498,7 @@ export default function ArrastraCalle() {
 
           const contenido = respuesta
             ? escapar(respuesta)
-            : "Coloca aquí";
+            : String(i + 1);
 
           const correccion =
             corregido && !correcta
@@ -363,30 +514,34 @@ export default function ArrastraCalle() {
 
           return (
             <Marker
-              key={`${numeroRonda}-${i}-${respuesta || "vacio"}-${corregido}`}
-              position={centro(calle)}
+              key={`${numeroRonda}-${i}`}
+              position={punto}
               zIndexOffset={1000}
               icon={L.divIcon({
                 className: "",
                 html: `
-                  <div style="
+                  <div
+                    data-indice="${i}"
+                    style="
                     position:absolute;
                     left:50%;
                     top:50%;
-                    transform:translate(-50%,-50%) rotate(${angulo}deg);
+                    transform:translate(-50%,-50%)
+                      rotate(${respuesta ? angulo : 0}deg);
                     transform-origin:center;
                     background:${fondo};
                     color:${colorTexto};
-                    border:2px ${respuesta ? "solid" : "dashed"} #b4955d;
-                    border-radius:6px;
-                    padding:7px 10px;
-                    width:max-content;
-                    max-width:190px;
-                    white-space:normal;
+                    border:2px solid #b4955d;
+                    border-radius:${respuesta ? "5px" : "50%"};
+                    padding:${respuesta ? "4px 7px" : "0"};
+                    width:${respuesta ? "max-content" : "25px"};
+                    min-height:25px;
+                    line-height:${respuesta ? "14px" : "25px"};
+                    max-width:135px;
                     text-align:center;
                     font-size:11px;
                     font-weight:700;
-                    box-shadow:0 2px 6px #0003;
+                    box-shadow:0 2px 5px #0003;
                     cursor:pointer;
                   ">
                     ${contenido}
@@ -399,26 +554,6 @@ export default function ArrastraCalle() {
               eventHandlers={{
                 click: () => {
                   if (seleccion) colocar(i, seleccion);
-                },
-                add: (e) => {
-                  const elemento = e.target.getElement();
-
-                  if (!elemento) return;
-
-                  elemento.ondragover = (ev: DragEvent) => {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                  };
-
-                  elemento.ondrop = (ev: DragEvent) => {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-
-                    const nombre =
-                      ev.dataTransfer?.getData("text/plain");
-
-                    if (nombre) colocar(i, nombre);
-                  };
                 },
               }}
             />
