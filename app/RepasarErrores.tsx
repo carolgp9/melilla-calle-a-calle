@@ -1,7 +1,12 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useRef,
+} from "react";
 
 import {
   MapContainer,
@@ -17,6 +22,7 @@ import {
   Heart,
   ArrowLeft,
   ArrowRight,
+  Cloud,
 } from "lucide-react";
 
 import L from "leaflet";
@@ -26,12 +32,9 @@ import { cargarCalles, type Calle } from "./calles";
 import MapaBase from "./MapaBase";
 
 import {
-  obtenerSimulacros,
-  obtenerRepasos,
-  obtenerCallesExcluidas,
-  eliminarCalleRepaso,
-  reiniciarCalle,
-} from "./gestionDatos";
+  useSincronizacionMelilla,
+  type DatosMelilla,
+} from "./SincronizacionMelilla";
 
 type ErrorCalle = {
   nombre: string;
@@ -48,6 +51,15 @@ type Progreso = Record<
     ultimoError: string;
   }
 >;
+
+type Simulacro = {
+  fecha: string;
+  preguntas?: {
+    calle: string;
+    respuesta: string;
+    correcta: boolean;
+  }[];
+};
 
 type Filtro =
   | "pendientes"
@@ -123,17 +135,21 @@ function esCorrecta(
 }
 
 export default function RepasarErrores() {
+  const {
+    datos,
+    guardar,
+    estado: estadoNube,
+    mensaje: mensajeNube,
+  } = useSincronizacionMelilla();
+
   const [calles, setCalles] =
     useState<Calle[]>([]);
 
-  const [errores, setErrores] =
-    useState<ErrorCalle[]>([]);
+  const progreso =
+    datos.repasos as Progreso;
 
-  const [progreso, setProgreso] =
-    useState<Progreso>({});
-
-  const [excluidas, setExcluidas] =
-    useState<Record<string, string>>({});
+  const excluidas =
+    datos.excluidas;
 
   const [actual, setActual] =
     useState<ErrorCalle | null>(null);
@@ -161,114 +177,25 @@ export default function RepasarErrores() {
   const [exito, setExito] =
     useState("");
 
-  function cargarDatos(datos: Calle[]) {
-    try {
-      const historial = obtenerSimulacros();
-      const progresoGuardado = obtenerRepasos();
-      const callesExcluidas =
-        obtenerCallesExcluidas();
+  const [ocupado, setOcupado] =
+    useState(false);
 
-      const acumulados =
-        new Map<string, ErrorCalle>();
+  const ocupadoRef = useRef(false);
 
-      historial.forEach((resultado) => {
-        (resultado.preguntas || []).forEach(
-          (pregunta) => {
-            if (
-              pregunta.correcta ||
-              !pregunta.calle
-            ) {
-              return;
-            }
-
-            const nombre = pregunta.calle;
-
-            const registro =
-              acumulados.get(nombre) || {
-                nombre,
-                fallos: 0,
-                ultimaRespuesta: "",
-                ultimoError: "",
-              };
-
-            registro.fallos += 1;
-
-            if (
-              !registro.ultimoError ||
-              new Date(resultado.fecha).getTime() >=
-                new Date(
-                  registro.ultimoError
-                ).getTime()
-            ) {
-              registro.ultimaRespuesta =
-                pregunta.respuesta || "";
-
-              registro.ultimoError =
-                resultado.fecha;
-            }
-
-            acumulados.set(nombre, registro);
-          }
-        );
-      });
-
-      const nombresDisponibles = new Set(
-        datos.map((calle) => calle.nombre)
-      );
-
-      const lista = Array.from(
-        acumulados.values()
-      )
-        .filter((error) =>
-          nombresDisponibles.has(error.nombre)
-        )
-        .sort(
-          (a, b) =>
-            b.fallos - a.fallos ||
-            a.nombre.localeCompare(
-              b.nombre,
-              "es"
-            )
-        );
-
-      setErrores(lista);
-      setProgreso(progresoGuardado);
-      setExcluidas(callesExcluidas);
-      setMensaje("");
-
-      return true;
-    } catch {
-      setMensaje(
-        "No se pudieron cargar los datos de repaso."
-      );
-
-      return false;
-    }
-  }
+  const bloqueado =
+    ocupado ||
+    estadoNube !== "sincronizado";
 
   useEffect(() => {
     let activo = true;
-    let datosCargados: Calle[] = [];
-
-    function actualizar() {
-      if (
-        activo &&
-        datosCargados.length > 0
-      ) {
-        cargarDatos(datosCargados);
-      }
-    }
 
     async function preparar() {
       try {
-        const datos = await cargarCalles();
+        const lista = await cargarCalles();
 
         if (!activo) return;
 
-        datosCargados = datos;
-
-        setCalles(datos);
-        cargarDatos(datos);
+        setCalles(lista);
       } catch {
         if (activo) {
           setMensaje(
@@ -282,32 +209,78 @@ export default function RepasarErrores() {
       }
     }
 
-    preparar();
-
-    window.addEventListener(
-      "melilla-datos-actualizados",
-      actualizar
-    );
-
-    window.addEventListener(
-      "storage",
-      actualizar
-    );
+    void preparar();
 
     return () => {
       activo = false;
-
-      window.removeEventListener(
-        "melilla-datos-actualizados",
-        actualizar
-      );
-
-      window.removeEventListener(
-        "storage",
-        actualizar
-      );
     };
   }, []);
+
+  const errores = useMemo(() => {
+    const historial =
+      datos.simulacros as Simulacro[];
+
+    const acumulados =
+      new Map<string, ErrorCalle>();
+
+    historial.forEach((resultado) => {
+      (resultado.preguntas || []).forEach(
+        (pregunta) => {
+          if (
+            pregunta.correcta ||
+            !pregunta.calle
+          ) {
+            return;
+          }
+
+          const nombre = pregunta.calle;
+
+          const registro =
+            acumulados.get(nombre) || {
+              nombre,
+              fallos: 0,
+              ultimaRespuesta: "",
+              ultimoError: "",
+            };
+
+          registro.fallos += 1;
+
+          if (
+            !registro.ultimoError ||
+            new Date(resultado.fecha).getTime() >=
+              new Date(
+                registro.ultimoError
+              ).getTime()
+          ) {
+            registro.ultimaRespuesta =
+              pregunta.respuesta || "";
+
+            registro.ultimoError =
+              resultado.fecha;
+          }
+
+          acumulados.set(nombre, registro);
+        }
+      );
+    });
+
+    const nombresDisponibles = new Set(
+      calles.map((calle) => calle.nombre)
+    );
+
+    return Array.from(acumulados.values())
+      .filter((error) =>
+        nombresDisponibles.has(error.nombre)
+      )
+      .sort(
+        (a, b) =>
+          b.fallos - a.fallos ||
+          a.nombre.localeCompare(
+            b.nombre,
+            "es"
+          )
+      );
+  }, [datos.simulacros, calles]);
 
   function estaExcluida(error: ErrorCalle) {
     const fechaExclusion =
@@ -394,74 +367,168 @@ export default function RepasarErrores() {
       calle.nombre === actual?.nombre
   );
 
+  async function guardarCambios(
+    nuevosDatos: DatosMelilla,
+    mensajeExito = ""
+  ): Promise<boolean> {
+    if (
+      ocupadoRef.current ||
+      estadoNube !== "sincronizado"
+    ) {
+      return false;
+    }
+
+    ocupadoRef.current = true;
+
+    setOcupado(true);
+    setMensaje("");
+    setExito("");
+
+    try {
+      const correcto = await guardar(
+        nuevosDatos
+      );
+
+      if (!correcto) {
+        setMensaje(
+          "No se ha podido guardar el progreso. " +
+          "Actualiza tu progreso desde la barra superior " +
+          "y vuelve a intentarlo."
+        );
+
+        return false;
+      }
+
+      if (mensajeExito) {
+        setExito(mensajeExito);
+      }
+
+      return true;
+    } catch {
+      setMensaje(
+        "No se ha podido guardar el progreso en la nube."
+      );
+
+      return false;
+    } finally {
+      ocupadoRef.current = false;
+      setOcupado(false);
+    }
+  }
+
   function volver() {
+    if (ocupadoRef.current) return;
+
     setVista("inicio");
     setActual(null);
     setRespuesta("");
     setEstado("pendiente");
   }
 
-  function borrarCalle(error: ErrorCalle) {
-    setMensaje("");
-    setExito("");
+  async function borrarCalle(
+    error: ErrorCalle
+  ) {
+    if (bloqueado) return;
 
-    try {
-      if (eliminarCalleRepaso(error.nombre)) {
-        const actualizado = cargarDatos(calles);
+    const confirmar = window.confirm(
+      "¿Quieres eliminar esta calle del repaso?\n\n" +
+      error.nombre +
+      "\n\nPodrás recuperarla más adelante. " +
+      "Tus simulacros y notas no se eliminarán."
+    );
 
-        if (actual?.nombre === error.nombre) {
-          volver();
-        }
+    if (!confirmar) return;
 
-        if (actualizado) {
-          setExito(
-            "Calle eliminada del repaso. Puedes recuperarla desde el apartado Eliminadas. Tus notas no han cambiado."
-          );
-        }
-      }
-    } catch {
-      setMensaje(
-        "No se ha podido eliminar la calle."
-      );
+    const nuevoProgreso = {
+      ...progreso,
+    };
+
+    delete nuevoProgreso[error.nombre];
+
+    const nuevasExcluidas = {
+      ...excluidas,
+      [error.nombre]: new Date(
+        Math.max(
+          Date.now(),
+          new Date(error.ultimoError).getTime()
+        )
+      ).toISOString(),
+    };
+
+    const correcto = await guardarCambios(
+      {
+        ...datos,
+        repasos: nuevoProgreso,
+        excluidas: nuevasExcluidas,
+      },
+      "Calle eliminada del repaso. " +
+      "Puedes recuperarla desde el apartado Eliminadas. " +
+      "Tus notas no han cambiado."
+    );
+
+    if (
+      correcto &&
+      actual?.nombre === error.nombre
+    ) {
+      volver();
     }
   }
 
-  function reiniciarProgresoCalle(
+  async function reiniciarProgresoCalle(
     error: ErrorCalle
   ) {
-    setMensaje("");
-    setExito("");
+    if (bloqueado) return;
 
     const estabaEliminada =
       estaExcluida(error);
 
-    try {
-      if (reiniciarCalle(error.nombre)) {
-        const actualizado = cargarDatos(calles);
+    const confirmar = window.confirm(
+      estabaEliminada
+        ? "¿Quieres recuperar esta calle?"
+        : "¿Quieres reiniciar el progreso de esta calle? " +
+          "Volverás a tener 0 de 3 aciertos."
+    );
 
-        if (actual?.nombre === error.nombre) {
-          volver();
-        }
+    if (!confirmar) return;
 
-        if (actualizado) {
-          setFiltro("pendientes");
+    const nuevoProgreso = {
+      ...progreso,
+    };
 
-          setExito(
-            estabaEliminada
-              ? "Calle recuperada correctamente. Ya puedes volver a practicarla."
-              : "Progreso reiniciado. La calle vuelve a estar pendiente con 0 de 3 aciertos."
-          );
-        }
+    const nuevasExcluidas = {
+      ...excluidas,
+    };
+
+    delete nuevoProgreso[error.nombre];
+    delete nuevasExcluidas[error.nombre];
+
+    const correcto = await guardarCambios(
+      {
+        ...datos,
+        repasos: nuevoProgreso,
+        excluidas: nuevasExcluidas,
+      },
+      estabaEliminada
+        ? "Calle recuperada correctamente. Ya puedes volver a practicarla."
+        : "Progreso reiniciado. La calle vuelve a estar pendiente con 0 de 3 aciertos."
+    );
+
+    if (correcto) {
+      if (actual?.nombre === error.nombre) {
+        volver();
       }
-    } catch {
-      setMensaje(
-        "No se ha podido actualizar la calle."
-      );
+
+      setFiltro("pendientes");
     }
   }
 
   function comenzar(error: ErrorCalle) {
-    if (estaExcluida(error)) return;
+    if (
+      bloqueado ||
+      estaExcluida(error)
+    ) {
+      return;
+    }
 
     setActual(error);
     setRespuesta("");
@@ -477,7 +544,12 @@ export default function RepasarErrores() {
   }
 
   function comenzarRepaso() {
-    if (!pendientes.length) return;
+    if (
+      bloqueado ||
+      !pendientes.length
+    ) {
+      return;
+    }
 
     const seleccionada =
       pendientes[
@@ -489,12 +561,35 @@ export default function RepasarErrores() {
     comenzar(seleccionada);
   }
 
-  function comprobar() {
+  async function comprobar() {
     if (
+      bloqueado ||
+      ocupadoRef.current ||
       !actual ||
       !respuesta.trim() ||
       estado !== "pendiente"
     ) {
+      return;
+    }
+
+    const errorActualizado = errores.find(
+      (error) =>
+        error.nombre === actual.nombre
+    );
+
+    if (
+      !errorActualizado ||
+      errorActualizado.ultimoError !==
+        actual.ultimoError ||
+      estaExcluida(errorActualizado)
+    ) {
+      volver();
+
+      setMensaje(
+        "Los datos de esta calle han cambiado. " +
+        "Selecciónala nuevamente para continuar."
+      );
+
       return;
     }
 
@@ -503,96 +598,46 @@ export default function RepasarErrores() {
       actual.nombre
     );
 
-    try {
-      const historialActual =
-        obtenerSimulacros();
+    const registro =
+      progreso[actual.nombre];
 
-      const ultimoError = historialActual
-        .filter((examen) =>
-          (examen.preguntas || []).some(
-            (pregunta) =>
-              pregunta.calle === actual.nombre &&
-              !pregunta.correcta
-          )
-        )
-        .sort(
-          (a, b) =>
-            new Date(b.fecha).getTime() -
-            new Date(a.fecha).getTime()
-        )[0]?.fecha;
+    const anteriores =
+      registro &&
+      registro.ultimoError === actual.ultimoError
+        ? registro.aciertos
+        : 0;
 
-      const exclusion =
-        obtenerCallesExcluidas()[actual.nombre];
+    const nuevoProgreso: Progreso = {
+      ...progreso,
 
-      if (
-        ultimoError !== actual.ultimoError ||
-        (
-          exclusion &&
-          new Date(actual.ultimoError).getTime() <=
-            new Date(exclusion).getTime()
-        )
-      ) {
-        cargarDatos(calles);
-        volver();
+      [actual.nombre]: {
+        aciertos: correcta
+          ? Math.min(3, anteriores + 1)
+          : 0,
 
-        setMensaje(
-          "Los datos de esta calle han cambiado. Selecciónala nuevamente para continuar."
-        );
+        fecha: new Date().toISOString(),
 
-        return;
-      }
+        ultimoError: actual.ultimoError,
+      },
+    };
 
-      const progresoGuardado =
-        obtenerRepasos();
+    const correcto = await guardarCambios({
+      ...datos,
+      repasos: nuevoProgreso,
+    });
 
-      const registro =
-        progresoGuardado[actual.nombre];
-
-      const anteriores =
-        registro &&
-        registro.ultimoError === actual.ultimoError
-          ? registro.aciertos
-          : 0;
-
-      const nuevoProgreso: Progreso = {
-        ...progresoGuardado,
-
-        [actual.nombre]: {
-          aciertos: correcta
-            ? Math.min(3, anteriores + 1)
-            : 0,
-
-          fecha: new Date().toISOString(),
-
-          ultimoError: actual.ultimoError,
-        },
-      };
-
-      localStorage.setItem(
-        "melilla-repaso-errores",
-        JSON.stringify(nuevoProgreso)
-      );
-
-      setProgreso(nuevoProgreso);
-      setMensaje("");
-
+    if (correcto) {
       setEstado(
         correcta
           ? "correcta"
           : "incorrecta"
       );
-
-      window.dispatchEvent(
-        new Event("melilla-datos-actualizados")
-      );
-    } catch {
-      setMensaje(
-        "No se ha podido guardar el progreso. Inténtalo nuevamente."
-      );
     }
   }
 
   function siguiente() {
+    if (bloqueado) return;
+
     const disponibles = pendientes.filter(
       (error) =>
         error.nombre !== actual?.nombre
@@ -616,6 +661,38 @@ export default function RepasarErrores() {
         "¡Repaso finalizado! No tienes calles pendientes."
       );
     }
+  }
+
+  function AvisoNube() {
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: 14,
+          borderRadius: 12,
+          background:
+            estadoNube === "error"
+              ? "#fff1f1"
+              : "#f5eddc",
+          color:
+            estadoNube === "error"
+              ? rojo
+              : azul,
+          border: "1px solid " + dorado,
+          fontSize: 13,
+        }}
+      >
+        <Cloud size={23} />
+
+        <span>
+          {estadoNube === "sincronizado"
+            ? "Tu progreso está conectado a tu cuenta personal."
+            : mensajeNube}
+        </span>
+      </div>
+    );
   }
 
   if (cargando) {
@@ -647,12 +724,15 @@ export default function RepasarErrores() {
         <button
           style={boton}
           onClick={volver}
+          disabled={ocupado}
         >
           <ArrowLeft size={18} />
           Volver a mis errores
         </button>
 
         <h2>Repasar errores</h2>
+
+        <AvisoNube />
 
         <div
           style={{
@@ -804,13 +884,16 @@ export default function RepasarErrores() {
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            disabled={estado !== "pendiente"}
+            disabled={
+              estado !== "pendiente" ||
+              ocupado
+            }
             onChange={(e) =>
               setRespuesta(e.target.value)
             }
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                comprobar();
+                void comprobar();
               }
             }}
             style={{
@@ -825,18 +908,25 @@ export default function RepasarErrores() {
 
           {estado === "pendiente" && (
             <button
-              onClick={comprobar}
-              disabled={!respuesta.trim()}
+              onClick={() => void comprobar()}
+              disabled={
+                !respuesta.trim() ||
+                bloqueado
+              }
               style={{
                 ...boton,
                 width: "100%",
                 marginTop: 15,
-                opacity: respuesta.trim()
-                  ? 1
-                  : 0.5,
+                opacity:
+                  !respuesta.trim() ||
+                  bloqueado
+                    ? 0.5
+                    : 1,
               }}
             >
-              Comprobar respuesta
+              {ocupado
+                ? "Guardando respuesta..."
+                : "Comprobar respuesta"}
             </button>
           )}
         </div>
@@ -880,12 +970,17 @@ export default function RepasarErrores() {
                   : "¡Muy bien! Cada vez estás más cerca de dominarla."
                 : "Fíjate en las tildes, las mayúsculas y el nombre completo. Volveremos a practicarla."}
             </p>
+
+            <small>
+              ☁️ Progreso guardado en tu cuenta.
+            </small>
           </div>
         )}
 
         {estado !== "pendiente" && (
           <button
             onClick={siguiente}
+            disabled={bloqueado}
             style={boton}
           >
             {pendientes.length
@@ -945,6 +1040,8 @@ export default function RepasarErrores() {
         </p>
       </div>
 
+      <AvisoNube />
+
       {mensaje && (
         <div
           role="alert"
@@ -981,6 +1078,12 @@ export default function RepasarErrores() {
 
           {exito}
         </div>
+      )}
+
+      {ocupado && (
+        <p style={{ color: dorado }}>
+          Guardando cambios en la nube...
+        </p>
       )}
 
       <div
@@ -1103,10 +1206,12 @@ export default function RepasarErrores() {
           {pendientes.length > 0 ? (
             <button
               onClick={comenzarRepaso}
+              disabled={bloqueado}
               style={{
                 ...boton,
                 padding: 18,
                 fontSize: 17,
+                opacity: bloqueado ? 0.5 : 1,
               }}
             >
               <MapPin size={21} />
@@ -1355,8 +1460,9 @@ export default function RepasarErrores() {
                     </p>
 
                     <button
+                      disabled={bloqueado}
                       onClick={() =>
-                        reiniciarProgresoCalle(
+                        void reiniciarProgresoCalle(
                           error
                         )
                       }
@@ -1364,6 +1470,7 @@ export default function RepasarErrores() {
                         ...boton,
                         background: verde,
                         border: "1px solid " + verde,
+                        opacity: bloqueado ? 0.5 : 1,
                       }}
                     >
                       <RotateCcw size={18} />
@@ -1380,6 +1487,7 @@ export default function RepasarErrores() {
                     }}
                   >
                     <button
+                      disabled={bloqueado}
                       onClick={() =>
                         comenzar(error)
                       }
@@ -1393,8 +1501,9 @@ export default function RepasarErrores() {
                     </button>
 
                     <button
+                      disabled={bloqueado}
                       onClick={() =>
-                        reiniciarProgresoCalle(
+                        void reiniciarProgresoCalle(
                           error
                         )
                       }
@@ -1405,8 +1514,9 @@ export default function RepasarErrores() {
                     </button>
 
                     <button
+                      disabled={bloqueado}
                       onClick={() =>
-                        borrarCalle(error)
+                        void borrarCalle(error)
                       }
                       style={botonEliminar}
                     >
@@ -1449,8 +1559,9 @@ export default function RepasarErrores() {
         </p>
 
         <small>
-          Los cambios se reflejan en
-          el apartado Mi evolución.
+          Los cambios guardados se reflejarán
+          en el apartado Mi evolución cuando
+          esté conectado a la nube.
         </small>
       </div>
 
@@ -1488,7 +1599,8 @@ export default function RepasarErrores() {
       </div>
 
       <small style={{ textAlign: "center" }}>
-        Tu progreso se guarda en este dispositivo.
+        Tu progreso se guarda en tu cuenta personal
+        cuando se confirma la sincronización.
       </small>
 
     </div>
