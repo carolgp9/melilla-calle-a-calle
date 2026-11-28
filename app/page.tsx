@@ -30,62 +30,80 @@ const MapaMelilla = dynamic(
   }
 );
 
+const EscribeCalle = dynamic(
+  () => import("./EscribeCalle"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando el juego...</p>,
+  }
+);
+
 const modules = [
   {
+    id: "mapa",
     title: "Explorar Melilla",
     description: "Descubre las calles y los barrios de nuestra ciudad.",
     icon: Map,
     active: true,
   },
   {
+    id: "escribe",
     title: "Escribe la calle",
     description: "Identifica la calle señalada y escribe su nombre.",
     icon: Keyboard,
-    active: false,
+    active: true,
   },
   {
+    id: "arrastra",
     title: "Arrastra y coloca",
     description: "Coloca cada nombre en su lugar correcto del mapa.",
     icon: Move,
     active: false,
   },
   {
+    id: "encuentra",
     title: "Encuentra la calle",
     description: "Localiza en el mapa la calle que te proponemos.",
     icon: MapPin,
     active: false,
   },
   {
+    id: "rutas",
     title: "Rutas y recorridos",
     description: "Aprende a desplazarte entre diferentes puntos de Melilla.",
     icon: Route,
     active: false,
   },
   {
+    id: "lugares",
     title: "Lugares de interés",
     description: "Edificios oficiales, colegios, plazas y servicios públicos.",
     icon: Landmark,
     active: false,
   },
   {
+    id: "examen",
     title: "Simulacros de examen",
     description: "Pon a prueba tus conocimientos del callejero.",
     icon: ClipboardList,
     active: false,
   },
   {
+    id: "errores",
     title: "Repasar errores",
     description: "Practica las calles que todavía no dominas.",
     icon: RotateCcw,
     active: false,
   },
   {
+    id: "calendario",
     title: "Mi calendario",
     description: "Organiza y registra tus sesiones de estudio.",
     icon: CalendarDays,
     active: false,
   },
   {
+    id: "evolucion",
     title: "Mi evolución",
     description: "Descubre cuánto has avanzado hacia tu objetivo.",
     icon: ChartNoAxesCombined,
@@ -139,7 +157,7 @@ export default function Home() {
                 return (
                   <article
                     className="card"
-                    key={module.title}
+                    key={module.id}
                   >
                     <Icon size={34} />
 
@@ -151,7 +169,11 @@ export default function Home() {
                       disabled={!module.active}
                       onClick={() => {
                         if (module.active) {
-                          setSection("mapa");
+                          setSection(module.id);
+                          window.scrollTo({
+                            top: 0,
+                            behavior: "smooth"
+                          });
                         }
                       }}
                       style={{
@@ -213,7 +235,9 @@ export default function Home() {
               Volver al inicio
             </button>
 
-            <MapaMelilla />
+            {section === "mapa" && <MapaMelilla />}
+
+            {section === "escribe" && <EscribeCalle />}
           </>
         )}
       </section>
