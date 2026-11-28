@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -420,7 +419,16 @@ function Plataforma() {
           style={{ marginTop: 25 }}
         />
 
-        <h1>Melilla, calle a calle</h1>
+        <h1
+          style={{
+            fontSize: "clamp(2rem, 4vw, 3rem)",
+            lineHeight: 1.12,
+            margin: "18px 0 10px",
+            letterSpacing: "-0.8px",
+          }}
+        >
+          Melilla, calle a calle
+        </h1>
 
         <p>
           Cada calle, un paso más hacia tu plaza.
@@ -434,15 +442,26 @@ function Plataforma() {
               style={{
                 marginBottom: 28,
                 textAlign: "center",
+                background: "linear-gradient(135deg, #ffffff 0%, #f8f5ee 100%)",
+                border: "1px solid #e8dfcf",
+                borderRadius: 22,
+                padding: "26px 22px",
+                boxShadow: "0 10px 28px rgba(20, 43, 64, 0.07)",
               }}
             >
-              <h2>
+              <h2
+                style={{
+                  color: "#142b40",
+                  margin: "0 0 10px",
+                  fontSize: "clamp(1.35rem, 2.5vw, 1.8rem)",
+                }}
+              >
                 {nombreUsuario
                   ? `¡Hola, ${nombreUsuario}!`
-                  : "¡Bienvenida a tu espacio de estudio!"}
+                  : "¡A por tu plaza!"}
               </h2>
 
-              <p style={{ color: "#718096" }}>
+              <p style={{ color: "#64748b", margin: "0 0 14px" }}>
                 Tu espacio personal para dominar
                 el callejero de Melilla.
               </p>
@@ -588,12 +607,49 @@ function Plataforma() {
                   <article
                     className="card"
                     key={module.id}
+                    style={{
+                      border: "1px solid #e3e9f0",
+                      borderRadius: 20,
+                      padding: 24,
+                      background: "linear-gradient(160deg, #ffffff 0%, #fbfcfe 100%)",
+                      boxShadow: "0 8px 22px rgba(20, 43, 64, 0.055)",
+                      transition: "transform 180ms ease, box-shadow 180ms ease",
+                    }}
                   >
-                    <Icon size={34} />
+                    <div
+                      style={{
+                        width: 52,
+                        height: 52,
+                        borderRadius: 15,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        background: "#f8f2e7",
+                        marginBottom: 12,
+                      }}
+                    >
+                      <Icon size={29} color="#b4955d" strokeWidth={1.9} />
+                    </div>
 
-                    <h2>{module.title}</h2>
+                    <h2
+                      style={{
+                        color: "#142b40",
+                        fontSize: 19,
+                        margin: "8px 0 10px",
+                      }}
+                    >
+                      {module.title}
+                    </h2>
 
-                    <p>{module.description}</p>
+                    <p
+                      style={{
+                        color: "#64748b",
+                        lineHeight: 1.55,
+                        minHeight: 66,
+                      }}
+                    >
+                      {module.description}
+                    </p>
 
                     <button
                       className="btn"
