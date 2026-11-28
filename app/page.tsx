@@ -54,6 +54,14 @@ const EncuentraCalle = dynamic(
   }
 );
 
+const RutasMelilla = dynamic(
+  () => import("./RutasMelilla"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando los recorridos...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -88,7 +96,7 @@ const modules = [
     title: "Rutas y recorridos",
     description: "Aprende a desplazarte entre diferentes puntos de Melilla.",
     icon: Route,
-    active: false,
+    active: true,
   },
   {
     id: "lugares",
@@ -258,6 +266,8 @@ export default function Home() {
             {section === "arrastra" && <ArrastraCalle />}
 
             {section === "encuentra" && <EncuentraCalle />}
+
+            {section === "rutas" && <RutasMelilla />}
           </>
         )}
       </section>
