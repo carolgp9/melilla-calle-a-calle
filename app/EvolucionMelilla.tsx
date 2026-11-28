@@ -16,7 +16,16 @@ import {
   Heart,
   BarChart3,
   History,
+  Trash2,
 } from "lucide-react";
+
+import {
+  obtenerSimulacros,
+  obtenerObjetivos,
+  obtenerRepasos,
+  obtenerCallesExcluidas,
+  eliminarSimulacro,
+} from "./gestionDatos";
 
 type Pregunta = {
   calle: string;
@@ -61,6 +70,35 @@ const azul = "#142b40";
 const dorado = "#b4955d";
 const verde = "#26945b";
 const rojo = "#d65353";
+
+const panel = {
+  border: "1px solid #b4955d",
+  borderRadius: 16,
+  padding: 22,
+  background: "#ffffff",
+  color: azul,
+};
+
+const boton = {
+  border: "1px solid #b4955d",
+  borderRadius: 9,
+  padding: "10px 15px",
+  fontWeight: 700,
+  cursor: "pointer",
+} as const;
+
+const cuadricula = {
+  display: "grid",
+  gridTemplateColumns:
+    "repeat(auto-fit, minmax(140px, 1fr))",
+  gap: 12,
+};
+
+const encabezado = {
+  display: "flex",
+  alignItems: "center",
+  gap: 9,
+};
 
 function numero(valor: number) {
   return valor.toLocaleString("es-ES");
@@ -114,30 +152,6 @@ function fechaLocal(fecha: string) {
     String(dia.getDate()).padStart(2, "0")
   );
 }
-
-function leerDatos<T>(clave: string, defecto: T): T {
-  const contenido = localStorage.getItem(clave);
-
-  return contenido
-    ? JSON.parse(contenido)
-    : defecto;
-}
-
-const panel = {
-  border: "1px solid #b4955d",
-  borderRadius: 16,
-  padding: 22,
-  background: "#ffffff",
-  color: azul,
-};
-
-const boton = {
-  border: "1px solid #b4955d",
-  borderRadius: 9,
-  padding: "10px 15px",
-  fontWeight: 700,
-  cursor: "pointer",
-} as const;
 
 function TarjetaDato({
   titulo,
@@ -223,6 +237,9 @@ export default function EvolucionMelilla() {
   const [repasos, setRepasos] =
     useState<Record<string, Repaso>>({});
 
+  const [excluidas, setExcluidas] =
+    useState<Record<string, string>>({});
+
   const [periodo, setPeriodo] =
     useState("todos");
 
@@ -238,24 +255,16 @@ export default function EvolucionMelilla() {
   const [mensaje, setMensaje] =
     useState("");
 
-  useEffect(() => {
+  const [exito, setExito] =
+    useState("");
+
+  function cargarDatos() {
     try {
-      const historial = leerDatos<Simulacro[]>(
-        "melilla-simulacros",
-        []
-      );
-
-      const calendario = leerDatos<Objetivo[]>(
-        "melilla-calendario",
-        []
-      );
-
-      const repaso = leerDatos<
-        Record<string, Repaso>
-      >(
-        "melilla-repaso-errores",
-        {}
-      );
+      const historial = obtenerSimulacros();
+      const calendario = obtenerObjetivos();
+      const repaso = obtenerRepasos();
+      const callesExcluidas =
+        obtenerCallesExcluidas();
 
       setSimulacros(
         Array.isArray(historial)
@@ -279,19 +288,79 @@ export default function EvolucionMelilla() {
 
       setRepasos(
         repaso &&
-        typeof repaso === "object" &&
-        !Array.isArray(repaso)
+          typeof repaso === "object" &&
+          !Array.isArray(repaso)
           ? repaso
           : {}
       );
+
+      setExcluidas(
+        callesExcluidas &&
+          typeof callesExcluidas === "object" &&
+          !Array.isArray(callesExcluidas)
+          ? callesExcluidas
+          : {}
+      );
+
+      setMensaje("");
+      return true;
     } catch {
       setMensaje(
         "No se han podido recuperar todos los datos de estudio."
       );
+
+      return false;
     } finally {
       setCargando(false);
     }
+  }
+
+  useEffect(() => {
+    cargarDatos();
+
+    window.addEventListener(
+      "melilla-datos-actualizados",
+      cargarDatos
+    );
+
+    window.addEventListener(
+      "storage",
+      cargarDatos
+    );
+
+    return () => {
+      window.removeEventListener(
+        "melilla-datos-actualizados",
+        cargarDatos
+      );
+
+      window.removeEventListener(
+        "storage",
+        cargarDatos
+      );
+    };
   }, []);
+
+  function borrarSimulacro(id: string) {
+    setMensaje("");
+    setExito("");
+
+    try {
+      if (eliminarSimulacro(id)) {
+        const actualizado = cargarDatos();
+
+        if (actualizado) {
+          setExito(
+            "Simulacro eliminado correctamente. Tus estadísticas, gráficas y resultados se han actualizado."
+          );
+        }
+      }
+    } catch {
+      setMensaje(
+        "No se ha podido completar la eliminación. Revisa los datos guardados."
+      );
+    }
+  }
 
   const ordenados = [...simulacros].sort(
     (a, b) =>
@@ -301,21 +370,10 @@ export default function EvolucionMelilla() {
 
   const fechaLimite = new Date();
 
-  if (periodo === "7") {
+  if (periodo !== "todos") {
     fechaLimite.setDate(
-      fechaLimite.getDate() - 6
-    );
-  }
-
-  if (periodo === "30") {
-    fechaLimite.setDate(
-      fechaLimite.getDate() - 29
-    );
-  }
-
-  if (periodo === "90") {
-    fechaLimite.setDate(
-      fechaLimite.getDate() - 89
+      fechaLimite.getDate() -
+        (Number(periodo) - 1)
     );
   }
 
@@ -459,12 +517,28 @@ export default function EvolucionMelilla() {
     (calle) => calle.errores > 0
   );
 
+  function estaExcluida(
+    calle: EstadisticaCalle
+  ) {
+    const fechaExclusion =
+      excluidas[calle.nombre];
+
+    if (!fechaExclusion) return false;
+
+    return (
+      new Date(calle.ultimoError).getTime() <=
+      new Date(fechaExclusion).getTime()
+    );
+  }
+
   function estaDominada(
     calle: EstadisticaCalle
   ) {
     const repaso = repasos[calle.nombre];
 
-    if (!repaso) return false;
+    if (!repaso || estaExcluida(calle)) {
+      return false;
+    }
 
     return (
       repaso.aciertos >= 3 &&
@@ -472,24 +546,29 @@ export default function EvolucionMelilla() {
     );
   }
 
-  const callesDominadas = callesConErrores.filter(
+  const callesExcluidas = callesConErrores.filter(
+    estaExcluida
+  );
+
+  const callesActivas = callesConErrores.filter(
+    (calle) => !estaExcluida(calle)
+  );
+
+  const callesDominadas = callesActivas.filter(
     estaDominada
   );
 
-  const callesPendientes = callesConErrores
+  const callesPendientes = callesActivas
     .filter((calle) => !estaDominada(calle))
     .sort(
       (a, b) =>
         b.errores - a.errores ||
-        a.nombre.localeCompare(
-          b.nombre,
-          "es"
-        )
+        a.nombre.localeCompare(b.nombre, "es")
     );
 
   const porcentajeDominadas = porcentaje(
     callesDominadas.length,
-    callesConErrores.length
+    callesActivas.length
   );
 
   const ultimosExamenes = datos.slice(-15);
@@ -528,11 +607,7 @@ export default function EvolucionMelilla() {
           10) *
           altoGrafica;
 
-      return {
-        x,
-        y,
-        examen,
-      };
+      return { x, y, examen };
     }
   );
 
@@ -566,6 +641,16 @@ export default function EvolucionMelilla() {
   const callesVisibles = mostrarCalles
     ? callesPendientes
     : callesPendientes.slice(0, 10);
+
+  const limiteAciertos = totalPreguntas
+    ? (totalAciertos / totalPreguntas) * 100
+    : 0;
+
+  const limiteErrores = totalPreguntas
+    ? ((totalAciertos + totalErrores) /
+        totalPreguntas) *
+      100
+    : 0;
 
   if (cargando) {
     return <p>Calculando tu evolución...</p>;
@@ -609,13 +694,44 @@ export default function EvolucionMelilla() {
       </div>
 
       {mensaje && (
-        <p style={{ color: rojo }}>
+        <div
+          role="alert"
+          style={{
+            background: "#fff1f1",
+            color: rojo,
+            border: "1px solid #e8b5b5",
+            borderRadius: 12,
+            padding: 15,
+          }}
+        >
           {mensaje}
-        </p>
+        </div>
+      )}
+
+      {exito && (
+        <div
+          role="status"
+          style={{
+            background: "#e5f5eb",
+            color: verde,
+            border: "1px solid #a9d8b7",
+            borderRadius: 12,
+            padding: 15,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <CheckCircle2
+            size={24}
+            style={{ flexShrink: 0 }}
+          />
+
+          {exito}
+        </div>
       )}
 
       <div style={panel}>
-
         <h3>Periodo de los simulacros</h3>
 
         <div
@@ -626,31 +742,15 @@ export default function EvolucionMelilla() {
           }}
         >
           {[
-            {
-              id: "todos",
-              texto: "Todo",
-            },
-            {
-              id: "7",
-              texto: "7 días",
-            },
-            {
-              id: "30",
-              texto: "30 días",
-            },
-            {
-              id: "90",
-              texto: "90 días",
-            },
+            { id: "todos", texto: "Todo" },
+            { id: "7", texto: "7 días" },
+            { id: "30", texto: "30 días" },
+            { id: "90", texto: "90 días" },
           ].map((opcion) => (
             <button
               key={opcion.id}
-              onClick={() =>
-                setPeriodo(opcion.id)
-              }
-              aria-pressed={
-                periodo === opcion.id
-              }
+              onClick={() => setPeriodo(opcion.id)}
+              aria-pressed={periodo === opcion.id}
               style={{
                 ...boton,
                 background:
@@ -675,33 +775,19 @@ export default function EvolucionMelilla() {
           }}
         >
           El filtro afecta a los resultados de
-          los simulacros. El progreso de calles
-          y objetivos muestra el historial completo.
+          los simulacros. El progreso de calles,
+          objetivos y logros muestra el historial
+          completo.
         </p>
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <Trophy color={dorado} />
           Mis resultados
         </h2>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(140px, 1fr))",
-            gap: 12,
-          }}
-        >
+        <div style={cuadricula}>
           <TarjetaDato
             titulo="Simulacros realizados"
             valor={numero(totalExamenes)}
@@ -710,9 +796,7 @@ export default function EvolucionMelilla() {
           <TarjetaDato
             titulo="Nota media"
             valor={
-              totalExamenes
-                ? nota(media)
-                : "—"
+              totalExamenes ? nota(media) : "—"
             }
             color={verde}
           />
@@ -735,9 +819,7 @@ export default function EvolucionMelilla() {
                 : "—"
             }
             color={
-              ultimaNota >= 5
-                ? verde
-                : azul
+              ultimaNota >= 5 ? verde : azul
             }
           />
 
@@ -782,18 +864,10 @@ export default function EvolucionMelilla() {
             alguno, aparecerán tus resultados.
           </p>
         )}
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <TrendingUp color={dorado} />
           Evolución de mis notas
         </h2>
@@ -813,12 +887,7 @@ export default function EvolucionMelilla() {
               }}
             >
               <svg
-                viewBox={
-                  "0 0 " +
-                  ancho +
-                  " " +
-                  alto
-                }
+                viewBox={`0 0 ${ancho} ${alto}`}
                 width="100%"
                 role="img"
                 aria-label="Gráfica de evolución de notas"
@@ -854,18 +923,14 @@ export default function EvolucionMelilla() {
                     const y =
                       margenSuperior +
                       altoGrafica -
-                      (valor / 10) *
-                        altoGrafica;
+                      (valor / 10) * altoGrafica;
 
                     return (
                       <g key={valor}>
                         <line
                           x1={margenIzquierdo}
                           y1={y}
-                          x2={
-                            ancho -
-                            margenDerecho
-                          }
+                          x2={ancho - margenDerecho}
                           y2={y}
                           stroke="#e5e7eb"
                           strokeDasharray="4 4"
@@ -917,60 +982,54 @@ export default function EvolucionMelilla() {
                   strokeLinecap="round"
                 />
 
-                {puntos.map(
-                  (punto, i) => (
-                    <g key={punto.examen.id}>
-                      <circle
-                        cx={punto.x}
-                        cy={punto.y}
-                        r="5"
-                        fill={
-                          punto.examen.nota >= 5
-                            ? verde
-                            : rojo
-                        }
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                      >
-                        <title>
-                          {formatoFecha(
-                            punto.examen.fecha
-                          )}
-                          {" — "}
-                          {nota(
-                            punto.examen.nota
-                          )}
-                        </title>
-                      </circle>
-
-                      <text
-                        x={punto.x}
-                        y={punto.y - 12}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontWeight="700"
-                        fill={azul}
-                      >
-                        {nota(
-                          punto.examen.nota
+                {puntos.map((punto, i) => (
+                  <g key={punto.examen.id}>
+                    <circle
+                      cx={punto.x}
+                      cy={punto.y}
+                      r="5"
+                      fill={
+                        punto.examen.nota >= 5
+                          ? verde
+                          : rojo
+                      }
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    >
+                      <title>
+                        {formatoFecha(
+                          punto.examen.fecha
                         )}
-                      </text>
+                        {" — "}
+                        {nota(punto.examen.nota)}
+                      </title>
+                    </circle>
 
-                      <text
-                        x={punto.x}
-                        y={alto - 13}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fill="#718096"
-                      >
-                        {datos.length -
-                          ultimosExamenes.length +
-                          i +
-                          1}
-                      </text>
-                    </g>
-                  )
-                )}
+                    <text
+                      x={punto.x}
+                      y={punto.y - 12}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight="700"
+                      fill={azul}
+                    >
+                      {nota(punto.examen.nota)}
+                    </text>
+
+                    <text
+                      x={punto.x}
+                      y={alto - 13}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fill="#718096"
+                    >
+                      {datos.length -
+                        ultimosExamenes.length +
+                        i +
+                        1}
+                    </text>
+                  </g>
+                ))}
               </svg>
             </div>
 
@@ -1006,9 +1065,7 @@ export default function EvolucionMelilla() {
                     fontWeight: 800,
                     marginTop: 8,
                     color:
-                      mejora >= 0
-                        ? verde
-                        : rojo,
+                      mejora >= 0 ? verde : rojo,
                   }}
                 >
                   {mejora > 0 ? "+" : ""}
@@ -1023,18 +1080,10 @@ export default function EvolucionMelilla() {
             tengas simulacros registrados.
           </p>
         )}
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <BarChart3 color={dorado} />
           Resultados acumulados
         </h2>
@@ -1055,27 +1104,9 @@ export default function EvolucionMelilla() {
               borderRadius: "50%",
               background: totalPreguntas
                 ? `conic-gradient(
-                    ${verde} 0% ${
-                      (totalAciertos /
-                        totalPreguntas) *
-                      100
-                    }%,
-                    ${rojo} ${
-                      (totalAciertos /
-                        totalPreguntas) *
-                      100
-                    }% ${
-                      ((totalAciertos +
-                        totalErrores) /
-                        totalPreguntas) *
-                      100
-                    }%,
-                    ${dorado} ${
-                      ((totalAciertos +
-                        totalErrores) /
-                        totalPreguntas) *
-                      100
-                    }% 100%
+                    ${verde} 0% ${limiteAciertos}%,
+                    ${rojo} ${limiteAciertos}% ${limiteErrores}%,
+                    ${dorado} ${limiteErrores}% 100%
                   )`
                 : "#e5e7eb",
               display: "flex",
@@ -1122,22 +1153,19 @@ export default function EvolucionMelilla() {
               {
                 titulo: "Aciertos",
                 valor: totalAciertos,
-                porcentaje:
-                  porcentajeAciertos,
+                porcentaje: porcentajeAciertos,
                 color: verde,
               },
               {
                 titulo: "Errores",
                 valor: totalErrores,
-                porcentaje:
-                  porcentajeErrores,
+                porcentaje: porcentajeErrores,
                 color: rojo,
               },
               {
                 titulo: "En blanco",
                 valor: totalBlancas,
-                porcentaje:
-                  porcentajeBlancas,
+                porcentaje: porcentajeBlancas,
                 color: dorado,
               },
             ].map((dato) => (
@@ -1145,15 +1173,12 @@ export default function EvolucionMelilla() {
                 <div
                   style={{
                     display: "flex",
-                    justifyContent:
-                      "space-between",
+                    justifyContent: "space-between",
                     marginBottom: 7,
                     gap: 8,
                   }}
                 >
-                  <strong>
-                    {dato.titulo}
-                  </strong>
+                  <strong>{dato.titulo}</strong>
 
                   <span
                     style={{
@@ -1175,18 +1200,10 @@ export default function EvolucionMelilla() {
             ))}
           </div>
         </div>
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <MapPin color={dorado} />
           Mi dominio del callejero
         </h2>
@@ -1196,14 +1213,7 @@ export default function EvolucionMelilla() {
           simulacros y repasos.
         </p>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(140px, 1fr))",
-            gap: 12,
-          }}
-        >
+        <div style={cuadricula}>
           <TarjetaDato
             titulo="Calles diferentes practicadas"
             valor={calles.length}
@@ -1226,6 +1236,12 @@ export default function EvolucionMelilla() {
             valor={callesPendientes.length}
             color={rojo}
           />
+
+          <TarjetaDato
+            titulo="Calles excluidas del repaso"
+            valor={callesExcluidas.length}
+            color={dorado}
+          />
         </div>
 
         <div style={{ marginTop: 24 }}>
@@ -1238,9 +1254,9 @@ export default function EvolucionMelilla() {
             </strong>
             {" "}de las{" "}
             <strong>
-              {callesConErrores.length}
+              {callesActivas.length}
             </strong>
-            {" "}calles que has fallado.
+            {" "}calles incluidas en el repaso.
           </p>
 
           <BarraProgreso
@@ -1263,20 +1279,14 @@ export default function EvolucionMelilla() {
             cuando consigues tres aciertos
             consecutivos en el repaso después
             de tu último error registrado.
+            Las calles excluidas no cuentan
+            como dominadas ni como pendientes.
           </small>
         </div>
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <AlertCircle color={dorado} />
           Calles que debo reforzar
         </h2>
@@ -1284,7 +1294,7 @@ export default function EvolucionMelilla() {
         {!callesPendientes.length ? (
           <p style={{ color: "#718096" }}>
             {callesConErrores.length
-              ? "¡Enhorabuena! No tienes calles pendientes de repaso."
+              ? "No tienes calles pendientes de repaso."
               : "Todavía no tienes errores registrados."}
           </p>
         ) : (
@@ -1300,89 +1310,79 @@ export default function EvolucionMelilla() {
                 gap: 10,
               }}
             >
-              {callesVisibles.map(
-                (calle, i) => (
+              {callesVisibles.map((calle, i) => (
+                <div
+                  key={calle.nombre}
+                  style={{
+                    background: "#f8f9fa",
+                    border: "1px solid #e5e7eb",
+                    borderRadius: 11,
+                    padding: 14,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
                   <div
-                    key={calle.nombre}
                     style={{
-                      background: "#f8f9fa",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: 11,
-                      padding: 14,
+                      background: azul,
+                      color: "#e5c997",
+                      width: 32,
+                      height: 32,
+                      borderRadius: "50%",
                       display: "flex",
                       alignItems: "center",
-                      gap: 12,
+                      justifyContent: "center",
+                      fontWeight: 800,
+                      flexShrink: 0,
                     }}
                   >
-                    <div
-                      style={{
-                        background: azul,
-                        color: "#e5c997",
-                        width: 32,
-                        height: 32,
-                        borderRadius: "50%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: 800,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {i + 1}
-                    </div>
+                    {i + 1}
+                  </div>
+
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    <strong>{calle.nombre}</strong>
 
                     <div
                       style={{
-                        flex: 1,
-                        minWidth: 0,
-                        overflowWrap: "anywhere",
+                        fontSize: 12,
+                        color: "#718096",
+                        marginTop: 5,
                       }}
                     >
-                      <strong>
-                        {calle.nombre}
-                      </strong>
-
-                      <div
-                        style={{
-                          fontSize: 12,
-                          color: "#718096",
-                          marginTop: 5,
-                        }}
-                      >
-                        {calle.intentos} intentos
-                        {" · "}
-                        {calle.aciertos} aciertos
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        color: rojo,
-                        fontWeight: 800,
-                        textAlign: "center",
-                      }}
-                    >
-                      {calle.errores}
-
-                      <div
-                        style={{
-                          fontSize: 11,
-                        }}
-                      >
-                        Fallos o blancos
-                      </div>
+                      {calle.intentos} intentos
+                      {" · "}
+                      {calle.aciertos} aciertos
                     </div>
                   </div>
-                )
-              )}
+
+                  <div
+                    style={{
+                      color: rojo,
+                      fontWeight: 800,
+                      textAlign: "center",
+                    }}
+                  >
+                    {calle.errores}
+
+                    <div style={{ fontSize: 11 }}>
+                      Fallos o blancos
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {callesPendientes.length > 10 && (
               <button
                 onClick={() =>
-                  setMostrarCalles(
-                    !mostrarCalles
-                  )
+                  setMostrarCalles(!mostrarCalles)
                 }
                 style={{
                   ...boton,
@@ -1399,18 +1399,10 @@ export default function EvolucionMelilla() {
             )}
           </>
         )}
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <CalendarDays color={dorado} />
           Mis objetivos de estudio
         </h2>
@@ -1420,14 +1412,7 @@ export default function EvolucionMelilla() {
           calendario desde el primer día.
         </p>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(125px, 1fr))",
-            gap: 12,
-          }}
-        >
+        <div style={cuadricula}>
           <TarjetaDato
             titulo="Objetivos creados"
             valor={objetivos.length}
@@ -1447,13 +1432,7 @@ export default function EvolucionMelilla() {
         </div>
 
         <div style={{ marginTop: 22 }}>
-          <h3
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
+          <h3 style={encabezado}>
             <Target color={dorado} />
             Cumplimiento de objetivos
           </h3>
@@ -1473,21 +1452,27 @@ export default function EvolucionMelilla() {
             {cumplimiento}%
           </p>
         </div>
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <History color={dorado} />
           Historial de simulacros
         </h2>
+
+        <p
+          style={{
+            color: "#718096",
+            fontSize: 13,
+            lineHeight: 1.6,
+          }}
+        >
+          Puedes eliminar un simulacro si lo
+          has realizado por error o si no quieres
+          conservarlo en tus estadísticas.
+          El cambio también afectará al calendario
+          y al repaso de errores.
+        </p>
 
         {!historial.length ? (
           <p style={{ color: "#718096" }}>
@@ -1502,160 +1487,183 @@ export default function EvolucionMelilla() {
                 gap: 12,
               }}
             >
-              {historialVisible.map(
-                (examen) => (
+              {historialVisible.map((examen) => (
+                <div
+                  key={examen.id}
+                  style={{
+                    border: "1px solid #e5e7eb",
+                    borderRadius: 12,
+                    padding: 16,
+                    background: "#f8f9fa",
+                  }}
+                >
                   <div
-                    key={examen.id}
                     style={{
-                      border: "1px solid #e5e7eb",
-                      borderRadius: 12,
-                      padding: 16,
-                      background: "#f8f9fa",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                      flexWrap: "wrap",
                     }}
                   >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent:
-                          "space-between",
-                        alignItems: "center",
-                        gap: 12,
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 8,
-                          }}
-                        >
-                          <ClipboardCheck
-                            color={dorado}
-                            size={21}
-                          />
+                    <div>
+                      <div style={encabezado}>
+                        <ClipboardCheck
+                          color={dorado}
+                          size={21}
+                        />
 
-                          <strong>
-                            Simulacro de callejero
-                          </strong>
-                        </div>
-
-                        <p
-                          style={{
-                            fontSize: 13,
-                            color: "#718096",
-                            margin: "8px 0",
-                          }}
-                        >
-                          {formatoFecha(
-                            examen.fecha
-                          )}
-                          {" · "}
-                          {examen.total} preguntas
-                        </p>
+                        <strong>
+                          Simulacro de callejero
+                        </strong>
                       </div>
 
-                      <div
+                      <p
                         style={{
-                          fontSize: 30,
-                          fontWeight: 800,
-                          color:
-                            examen.nota >= 5
-                              ? verde
-                              : rojo,
+                          fontSize: 13,
+                          color: "#718096",
+                          margin: "8px 0",
                         }}
                       >
-                        {nota(examen.nota)}
-
-                        <small
-                          style={{
-                            fontSize: 12,
-                            color: "#718096",
-                          }}
-                        >
-                          /10
-                        </small>
-                      </div>
+                        {formatoFecha(examen.fecha)}
+                        {" · "}
+                        {new Date(
+                          examen.fecha
+                        ).toLocaleTimeString(
+                          "es-ES",
+                          {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }
+                        )}
+                        {" · "}
+                        {examen.total} preguntas
+                      </p>
                     </div>
 
                     <div
                       style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: 12,
-                        fontSize: 13,
-                        marginTop: 8,
-                      }}
-                    >
-                      <span
-                        style={{
-                          color: verde,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {examen.aciertos} aciertos
-                      </span>
-
-                      <span
-                        style={{
-                          color: rojo,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {examen.fallos} errores
-                      </span>
-
-                      <span
-                        style={{
-                          color: dorado,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {examen.blancas} en blanco
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 7,
-                        fontSize: 13,
-                        color: "#718096",
-                        marginTop: 12,
-                      }}
-                    >
-                      <Clock size={16} />
-
-                      {formatoTiempo(
-                        examen.tiempoEmpleado
-                      )}
-                    </div>
-
-                    <div
-                      style={{
-                        marginTop: 14,
-                      }}
-                    >
-                      <BarraProgreso
-                        valor={
-                          porcentaje(
-                            examen.aciertos,
-                            examen.total
-                          )
-                        }
-                        color={
+                        fontSize: 30,
+                        fontWeight: 800,
+                        color:
                           examen.nota >= 5
                             ? verde
-                            : rojo
-                        }
-                      />
-                    </div>
+                            : rojo,
+                      }}
+                    >
+                      {nota(examen.nota)}
 
+                      <small
+                        style={{
+                          fontSize: 12,
+                          color: "#718096",
+                        }}
+                      >
+                        /10
+                      </small>
+                    </div>
                   </div>
-                )
-              )}
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 12,
+                      fontSize: 13,
+                      marginTop: 8,
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: verde,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {examen.aciertos} aciertos
+                    </span>
+
+                    <span
+                      style={{
+                        color: rojo,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {examen.fallos} errores
+                    </span>
+
+                    <span
+                      style={{
+                        color: dorado,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {examen.blancas} en blanco
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 7,
+                      fontSize: 13,
+                      color: "#718096",
+                      marginTop: 12,
+                    }}
+                  >
+                    <Clock size={16} />
+
+                    {formatoTiempo(
+                      examen.tiempoEmpleado
+                    )}
+                  </div>
+
+                  <div style={{ marginTop: 14 }}>
+                    <BarraProgreso
+                      valor={porcentaje(
+                        examen.aciertos,
+                        examen.total
+                      )}
+                      color={
+                        examen.nota >= 5
+                          ? verde
+                          : rojo
+                      }
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      borderTop: "1px solid #e5e7eb",
+                      marginTop: 16,
+                      paddingTop: 14,
+                      display: "flex",
+                      justifyContent: "flex-end",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        borrarSimulacro(examen.id)
+                      }
+                      aria-label="Eliminar simulacro"
+                      style={{
+                        ...boton,
+                        background: "#fff1f1",
+                        color: rojo,
+                        border: "1px solid " + rojo,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <Trash2 size={17} />
+                      Eliminar simulacro
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {historial.length > 10 && (
@@ -1680,30 +1688,15 @@ export default function EvolucionMelilla() {
             )}
           </>
         )}
-
       </div>
 
       <div style={panel}>
-
-        <h2
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
+        <h2 style={encabezado}>
           <Trophy color={dorado} />
           Mis pequeños grandes logros
         </h2>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(145px, 1fr))",
-            gap: 12,
-          }}
-        >
+        <div style={cuadricula}>
           {[
             {
               titulo: "El primer paso",
@@ -1830,7 +1823,6 @@ export default function EvolucionMelilla() {
             </div>
           ))}
         </div>
-
       </div>
 
       <div
