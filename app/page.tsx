@@ -33,6 +33,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Users,
+  Layers,
 } from "lucide-react";
 
 const MapaMelilla = dynamic(
@@ -40,6 +41,14 @@ const MapaMelilla = dynamic(
   {
     ssr: false,
     loading: () => <p>Cargando mapa de Melilla...</p>,
+  }
+);
+
+const DistritosMelilla = dynamic(
+  () => import("./DistritosMelilla"),
+  {
+    ssr: false,
+    loading: () => <p>Preparando los distritos y barrios de Melilla...</p>,
   }
 );
 
@@ -130,6 +139,14 @@ const modules = [
     description:
       "Descubre las calles y los barrios de nuestra ciudad.",
     icon: Map,
+    active: true,
+  },
+  {
+    id: "distritos",
+    title: "Distritos y barrios",
+    description:
+      "Aprende el callejero de Melilla por zonas, siguiendo los planos de tu academia.",
+    icon: Layers,
     active: true,
   },
   {
@@ -625,22 +642,48 @@ function Plataforma() {
               {modules.map((module) => {
                 const Icon = module.icon;
 
+                const esDistritos =
+                  module.id === "distritos";
+
                 return (
                   <article
                     className="card"
                     key={module.id}
                     style={{
-                      border: "1px solid #e3e9f0",
+                      border: esDistritos
+                        ? "1px solid #b4955d"
+                        : "1px solid #e3e9f0",
                       borderRadius: 20,
                       padding: 24,
-                      background:
-                        "linear-gradient(160deg, #ffffff 0%, #fbfcfe 100%)",
+                      position: "relative",
+                      background: esDistritos
+                        ? "linear-gradient(160deg, #ffffff 0%, #f8f2e7 100%)"
+                        : "linear-gradient(160deg, #ffffff 0%, #fbfcfe 100%)",
                       boxShadow:
                         "0 8px 22px rgba(20, 43, 64, 0.055)",
                       transition:
                         "transform 180ms ease, box-shadow 180ms ease",
                     }}
                   >
+                    {esDistritos && (
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: 15,
+                          right: 15,
+                          background: "#142b40",
+                          color: "#e5c997",
+                          borderRadius: 20,
+                          padding: "5px 10px",
+                          fontSize: 10,
+                          fontWeight: 800,
+                          letterSpacing: 1,
+                        }}
+                      >
+                        NUEVO
+                      </span>
+                    )}
+
                     <div
                       style={{
                         width: 52,
@@ -679,6 +722,19 @@ function Plataforma() {
                     >
                       {module.description}
                     </p>
+
+                    {esDistritos && (
+                      <div
+                        style={{
+                          color: "#92723d",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          marginBottom: 8,
+                        }}
+                      >
+                        8 distritos · 25 zonas
+                      </div>
+                    )}
 
                     <button
                       className="btn"
@@ -766,6 +822,10 @@ function Plataforma() {
 
             {section === "mapa" && (
               <MapaMelilla />
+            )}
+
+            {section === "distritos" && (
+              <DistritosMelilla />
             )}
 
             {section === "escribe" && (
