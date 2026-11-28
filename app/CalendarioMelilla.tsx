@@ -17,6 +17,11 @@ import {
   Heart,
 } from "lucide-react";
 
+import {
+  eliminarSimulacro,
+  obtenerSimulacros,
+} from "./gestionDatos";
+
 type Simulacro = {
   id: string;
   fecha: string;
@@ -63,11 +68,12 @@ function capitalizar(texto: string) {
 
 export default function CalendarioMelilla() {
   const [mes, setMes] = useState(
-    () => new Date(
-      new Date().getFullYear(),
-      new Date().getMonth(),
-      1
-    )
+    () =>
+      new Date(
+        new Date().getFullYear(),
+        new Date().getMonth(),
+        1
+      )
   );
 
   const [seleccionado, setSeleccionado] = useState(
@@ -90,37 +96,80 @@ export default function CalendarioMelilla() {
     useState("");
 
   const [mensaje, setMensaje] = useState("");
+  const [exito, setExito] = useState("");
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
+    function cargarDatos() {
+      try {
+        const historial = obtenerSimulacros();
+
+        const objetivosGuardados = JSON.parse(
+          localStorage.getItem("melilla-calendario") ||
+            "[]"
+        );
+
+        setSimulacros(
+          Array.isArray(historial) ? historial : []
+        );
+
+        setObjetivos(
+          Array.isArray(objetivosGuardados)
+            ? objetivosGuardados
+            : []
+        );
+      } catch {
+        setMensaje(
+          "No se pudieron cargar los datos del calendario."
+        );
+      } finally {
+        setCargando(false);
+      }
+    }
+
+    cargarDatos();
+
+    window.addEventListener(
+      "melilla-datos-actualizados",
+      cargarDatos
+    );
+
+    window.addEventListener(
+      "storage",
+      cargarDatos
+    );
+
+    return () => {
+      window.removeEventListener(
+        "melilla-datos-actualizados",
+        cargarDatos
+      );
+
+      window.removeEventListener(
+        "storage",
+        cargarDatos
+      );
+    };
+  }, []);
+
+  function borrarSimulacro(id: string) {
+    setMensaje("");
+    setExito("");
+
     try {
-      const historial = JSON.parse(
-        localStorage.getItem("melilla-simulacros") ||
-        "[]"
-      );
+      if (eliminarSimulacro(id)) {
+        setSimulacros(obtenerSimulacros());
 
-      const objetivosGuardados = JSON.parse(
-        localStorage.getItem("melilla-calendario") ||
-        "[]"
-      );
-
-      setSimulacros(
-        Array.isArray(historial) ? historial : []
-      );
-
-      setObjetivos(
-        Array.isArray(objetivosGuardados)
-          ? objetivosGuardados
-          : []
-      );
+        setExito(
+          "Simulacro eliminado correctamente. Se han actualizado tus resultados."
+        );
+      }
     } catch {
       setMensaje(
-        "No se pudieron cargar los datos del calendario."
+        "No se ha podido completar la eliminación. Revisa los datos guardados."
       );
-    } finally {
-      setCargando(false);
     }
-  }, []);
+  }
 
   function guardarObjetivos(lista: Objetivo[]) {
     try {
@@ -131,6 +180,11 @@ export default function CalendarioMelilla() {
 
       setObjetivos(lista);
       setMensaje("");
+      setExito("");
+
+      window.dispatchEvent(
+        new Event("melilla-datos-actualizados")
+      );
 
       return true;
     } catch {
@@ -148,7 +202,8 @@ export default function CalendarioMelilla() {
     if (!texto) return;
 
     const objetivo: Objetivo = {
-      id: Date.now().toString() +
+      id:
+        Date.now().toString() +
         "-" +
         Math.random().toString(36).slice(2),
       fecha: seleccionado,
@@ -163,6 +218,7 @@ export default function CalendarioMelilla() {
       ])
     ) {
       setNuevoObjetivo("");
+      setExito("Objetivo añadido correctamente.");
     }
   }
 
@@ -188,11 +244,15 @@ export default function CalendarioMelilla() {
       return;
     }
 
-    guardarObjetivos(
-      objetivos.filter(
-        (objetivo) => objetivo.id !== id
+    if (
+      guardarObjetivos(
+        objetivos.filter(
+          (objetivo) => objetivo.id !== id
+        )
       )
-    );
+    ) {
+      setExito("Objetivo eliminado correctamente.");
+    }
   }
 
   function iniciarEdicion(objetivo: Objetivo) {
@@ -219,6 +279,7 @@ export default function CalendarioMelilla() {
     ) {
       setEditando(null);
       setTextoEditado("");
+      setExito("Objetivo actualizado correctamente.");
     }
   }
 
@@ -226,6 +287,8 @@ export default function CalendarioMelilla() {
     setSeleccionado(fecha);
     setEditando(null);
     setNuevoObjetivo("");
+    setMensaje("");
+    setExito("");
   }
 
   function cambiarMes(direccion: number) {
@@ -390,6 +453,14 @@ export default function CalendarioMelilla() {
     gap: 8,
   } as const;
 
+  const botonEliminar = {
+    ...boton,
+    background: "#fff1f1",
+    color: "#d65353",
+    border: "1px solid #d65353",
+    padding: "10px 15px",
+  } as const;
+
   const panel = {
     border: "1px solid #b4955d",
     borderRadius: 14,
@@ -446,14 +517,42 @@ export default function CalendarioMelilla() {
       </div>
 
       {mensaje && (
-        <p
+        <div
+          role="alert"
           style={{
             color: "#d65353",
+            background: "#fff1f1",
+            border: "1px solid #e8b5b5",
+            borderRadius: 10,
+            padding: 15,
             fontWeight: 700,
           }}
         >
           {mensaje}
-        </p>
+        </div>
+      )}
+
+      {exito && (
+        <div
+          role="status"
+          style={{
+            color: "#26945b",
+            background: "#e5f5eb",
+            border: "1px solid #a9d8b7",
+            borderRadius: 10,
+            padding: 15,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <CheckCircle2
+            size={22}
+            style={{ flexShrink: 0 }}
+          />
+
+          {exito}
+        </div>
       )}
 
       <div style={panel}>
@@ -784,6 +883,7 @@ export default function CalendarioMelilla() {
                     maximumFractionDigits: 2,
                   }
                 )}
+
                 <small
                   style={{
                     fontSize: 13,
@@ -864,6 +964,28 @@ export default function CalendarioMelilla() {
                 simulacro.tiempoEmpleado
               )}
             </p>
+
+            <div
+              style={{
+                borderTop: "1px solid #e5e7eb",
+                paddingTop: 13,
+                marginTop: 13,
+                display: "flex",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  borrarSimulacro(simulacro.id)
+                }
+                style={botonEliminar}
+                aria-label="Eliminar simulacro"
+              >
+                <Trash2 size={18} />
+                Eliminar simulacro
+              </button>
+            </div>
           </div>
         ))}
 
