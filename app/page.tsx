@@ -1,8 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+
+import AccesoPrivado, {
+  obtenerSupabase,
+} from "./AccesoPrivado";
 
 import {
   Map,
@@ -17,9 +21,11 @@ import {
   ChartNoAxesCombined,
   Settings,
   Shield,
+  ShieldCheck,
   Heart,
   ArrowRight,
   ArrowLeft,
+  Users,
 } from "lucide-react";
 
 const MapaMelilla = dynamic(
@@ -102,81 +108,274 @@ const ConfiguracionMelilla = dynamic(
   }
 );
 
+const Administracion = dynamic(
+  () => import("./Administracion"),
+  {
+    ssr: false,
+    loading: () => <p>Cargando administración privada...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
     title: "Explorar Melilla",
-    description: "Descubre las calles y los barrios de nuestra ciudad.",
+    description:
+      "Descubre las calles y los barrios de nuestra ciudad.",
     icon: Map,
     active: true,
   },
   {
     id: "escribe",
     title: "Escribe la calle",
-    description: "Identifica la calle señalada y escribe su nombre.",
+    description:
+      "Identifica la calle señalada y escribe su nombre.",
     icon: Keyboard,
     active: true,
   },
   {
     id: "arrastra",
     title: "Arrastra y coloca",
-    description: "Coloca cada nombre en su lugar correcto del mapa.",
+    description:
+      "Coloca cada nombre en su lugar correcto del mapa.",
     icon: Move,
     active: true,
   },
   {
     id: "encuentra",
     title: "Encuentra la calle",
-    description: "Localiza en el mapa la calle que te proponemos.",
+    description:
+      "Localiza en el mapa la calle que te proponemos.",
     icon: MapPin,
     active: true,
   },
   {
     id: "rutas",
     title: "Rutas y recorridos",
-    description: "Aprende a desplazarte entre diferentes puntos de Melilla.",
+    description:
+      "Aprende a desplazarte entre diferentes puntos de Melilla.",
     icon: Route,
     active: true,
   },
   {
     id: "examen",
     title: "Simulacros de examen",
-    description: "Identifica las calles señaladas en el mapa real de Melilla y escribe su nombre exacto.",
+    description:
+      "Identifica las calles señaladas en el mapa real de Melilla y escribe su nombre exacto.",
     icon: ClipboardList,
     active: true,
   },
   {
     id: "errores",
     title: "Repasar errores",
-    description: "Practica automáticamente las calles que has fallado en tus simulacros hasta conseguir dominarlas.",
+    description:
+      "Practica automáticamente las calles que has fallado en tus simulacros hasta conseguir dominarlas.",
     icon: RotateCcw,
     active: true,
   },
   {
     id: "calendario",
     title: "Mi calendario",
-    description: "Organiza tus objetivos de estudio y consulta automáticamente tus simulacros, notas y actividad mensual.",
+    description:
+      "Organiza tus objetivos de estudio y consulta automáticamente tus simulacros, notas y actividad mensual.",
     icon: CalendarDays,
     active: true,
   },
   {
     id: "evolucion",
     title: "Mi evolución",
-    description: "Consulta tus notas, estadísticas, gráficas de progreso y logros conseguidos.",
+    description:
+      "Consulta tus notas, estadísticas, gráficas de progreso y logros conseguidos.",
     icon: ChartNoAxesCombined,
     active: true,
   },
   {
     id: "configuracion",
     title: "Mi configuración",
-    description: "Gestiona tus datos, realiza copias de seguridad y reinicia tu progreso cuando lo necesites.",
+    description:
+      "Gestiona tus datos, realiza copias de seguridad y reinicia tu progreso cuando lo necesites.",
     icon: Settings,
     active: true,
   },
 ];
 
-export default function Home() {
-  const [section, setSection] = useState("inicio");
+function Plataforma() {
+  const [section, setSection] =
+    useState("inicio");
+
+  const [esAdmin, setEsAdmin] =
+    useState(false);
+
+  const [nombreUsuario, setNombreUsuario] =
+    useState("");
+
+  const [pendientes, setPendientes] =
+    useState(0);
+
+  const [comprobando, setComprobando] =
+    useState(true);
+
+  useEffect(() => {
+    let activo = true;
+    let comprobacionEnCurso = false;
+
+    async function cargarUsuario() {
+      if (comprobacionEnCurso) return;
+
+      comprobacionEnCurso = true;
+
+      try {
+        const supabase = obtenerSupabase();
+
+        const {
+          data: { user },
+          error: errorUsuario,
+        } = await supabase.auth.getUser();
+
+        if (!activo) return;
+
+        if (errorUsuario || !user) {
+          setEsAdmin(false);
+          setPendientes(0);
+          setNombreUsuario("");
+          return;
+        }
+
+        const nombre =
+          user.user_metadata?.nombre ||
+          user.user_metadata?.full_name ||
+          "";
+
+        if (
+          typeof nombre === "string" &&
+          nombre.trim()
+        ) {
+          setNombreUsuario(
+            nombre.trim().split(" ")[0]
+          );
+        } else {
+          setNombreUsuario("");
+        }
+
+        const {
+          data: administrador,
+          error: errorAdmin,
+        } = await supabase.rpc(
+          "es_administrador"
+        );
+
+        if (!activo) return;
+
+        const autorizado =
+          !errorAdmin &&
+          administrador === true;
+
+        setEsAdmin(autorizado);
+
+        if (!autorizado) {
+          setPendientes(0);
+
+          setSection((actual) =>
+            actual === "administracion"
+              ? "inicio"
+              : actual
+          );
+
+          return;
+        }
+
+        const {
+          data: usuarios,
+          error: errorUsuarios,
+        } = await supabase.rpc(
+          "listar_usuarios"
+        );
+
+        if (!activo) return;
+
+        if (
+          !errorUsuarios &&
+          Array.isArray(usuarios)
+        ) {
+          const totalPendientes =
+            usuarios.filter(
+              (usuario: { status: string }) =>
+                usuario.status === "pending"
+            ).length;
+
+          setPendientes(totalPendientes);
+        } else {
+          setPendientes(0);
+        }
+      } catch {
+        if (!activo) return;
+
+        setEsAdmin(false);
+        setPendientes(0);
+
+        setSection((actual) =>
+          actual === "administracion"
+            ? "inicio"
+            : actual
+        );
+      } finally {
+        comprobacionEnCurso = false;
+
+        if (activo) {
+          setComprobando(false);
+        }
+      }
+    }
+
+    void cargarUsuario();
+
+    const intervalo = window.setInterval(
+      () => {
+        void cargarUsuario();
+      },
+      30000
+    );
+
+    function alVolver() {
+      if (
+        document.visibilityState === "visible"
+      ) {
+        void cargarUsuario();
+      }
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      alVolver
+    );
+
+    return () => {
+      activo = false;
+
+      window.clearInterval(intervalo);
+
+      document.removeEventListener(
+        "visibilitychange",
+        alVolver
+      );
+    };
+  }, []);
+
+  function abrirSeccion(id: string) {
+    if (
+      id === "administracion" &&
+      !esAdmin
+    ) {
+      return;
+    }
+
+    setSection(id);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
 
   function volverInicio() {
     if (section === "examen") {
@@ -198,7 +397,10 @@ export default function Home() {
   return (
     <main>
       <header className="hero">
-        <Shield size={25} color="#c6a46c" />
+        <Shield
+          size={25}
+          color="#c6a46c"
+        />
 
         <div
           style={{
@@ -217,7 +419,10 @@ export default function Home() {
         />
 
         <h1>Melilla, calle a calle</h1>
-        <p>Cada calle, un paso más hacia tu plaza.</p>
+
+        <p>
+          Cada calle, un paso más hacia tu plaza.
+        </p>
       </header>
 
       <section className="container">
@@ -229,12 +434,149 @@ export default function Home() {
                 textAlign: "center",
               }}
             >
-              <h2>¡Bienvenida, Lucía!</h2>
+              <h2>
+                {nombreUsuario
+                  ? `¡Hola, ${nombreUsuario}!`
+                  : "¡Bienvenida a tu espacio de estudio!"}
+              </h2>
 
               <p style={{ color: "#718096" }}>
-                Tu espacio personal para dominar el callejero de Melilla.
+                Tu espacio personal para dominar
+                el callejero de Melilla.
               </p>
+
+              {!comprobando && esAdmin && (
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 7,
+                    background: "#fcf7ed",
+                    border: "1px solid #b4955d",
+                    borderRadius: 20,
+                    padding: "8px 14px",
+                    color: "#142b40",
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  <ShieldCheck
+                    size={17}
+                    color="#b4955d"
+                  />
+
+                  Cuenta de administradora
+                </div>
+              )}
             </div>
+
+            {!comprobando && esAdmin && (
+              <div
+                style={{
+                  background: "#142b40",
+                  border: "1px solid #b4955d",
+                  color: "#ffffff",
+                  borderRadius: 18,
+                  padding: 25,
+                  marginBottom: 28,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 15,
+                  }}
+                >
+                  <ShieldCheck
+                    size={42}
+                    color="#e5c997"
+                  />
+
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 180,
+                    }}
+                  >
+                    <h2
+                      style={{
+                        color: "#e5c997",
+                        margin: "0 0 8px",
+                      }}
+                    >
+                      Administración privada
+                    </h2>
+
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: 14,
+                        color: "#ffffff",
+                      }}
+                    >
+                      Gestiona los usuarios y los
+                      permisos de ambas plataformas.
+                    </p>
+                  </div>
+
+                  {pendientes > 0 && (
+                    <div
+                      style={{
+                        background: "#e5c997",
+                        color: "#142b40",
+                        padding: "9px 14px",
+                        borderRadius: 20,
+                        fontSize: 12,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {pendientes}{" "}
+                      {pendientes === 1
+                        ? "solicitud pendiente"
+                        : "solicitudes pendientes"}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={() =>
+                    abrirSeccion("administracion")
+                  }
+                  style={{
+                    background: "#e5c997",
+                    color: "#142b40",
+                    border: 0,
+                    borderRadius: 10,
+                    padding: "12px 18px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 9,
+                    marginTop: 20,
+                  }}
+                >
+                  <Users size={19} />
+
+                  Gestionar usuarios
+
+                  <ArrowRight size={17} />
+                </button>
+
+                <p
+                  style={{
+                    color: "#e5c997",
+                    fontSize: 11,
+                    marginBottom: 0,
+                    marginTop: 15,
+                  }}
+                >
+                  Melilla, calle a calle · El rincón de Lucía
+                </p>
+              </div>
+            )}
 
             <div className="grid">
               {modules.map((module) => {
@@ -256,12 +598,7 @@ export default function Home() {
                       disabled={!module.active}
                       onClick={() => {
                         if (module.active) {
-                          setSection(module.id);
-
-                          window.scrollTo({
-                            top: 0,
-                            behavior: "smooth",
-                          });
+                          abrirSeccion(module.id);
                         }
                       }}
                       style={{
@@ -269,7 +606,9 @@ export default function Home() {
                         display: "flex",
                         alignItems: "center",
                         gap: 8,
-                        opacity: module.active ? 1 : 0.6,
+                        opacity: module.active
+                          ? 1
+                          : 0.6,
                         cursor: module.active
                           ? "pointer"
                           : "default",
@@ -299,13 +638,19 @@ export default function Home() {
                 textAlign: "center",
               }}
             >
-              <Heart size={25} color="#c6a46c" />
+              <Heart
+                size={25}
+                color="#c6a46c"
+              />
 
-              <h3>Un sueño, una meta, una plaza.</h3>
+              <h3>
+                Un sueño, una meta, una plaza.
+              </h3>
 
               <p style={{ color: "#e5c997" }}>
                 Nunca olvides por qué empezaste.
-                Cada pequeño esfuerzo te acerca a tu sueño.
+                Cada pequeño esfuerzo te acerca
+                a tu sueño.
               </p>
             </div>
           </>
@@ -322,36 +667,89 @@ export default function Home() {
               }}
             >
               <ArrowLeft size={18} />
+
               Volver al inicio
             </button>
 
-            {section === "mapa" && <MapaMelilla />}
+            {section === "mapa" && (
+              <MapaMelilla />
+            )}
 
-            {section === "escribe" && <EscribeCalle />}
+            {section === "escribe" && (
+              <EscribeCalle />
+            )}
 
-            {section === "arrastra" && <ArrastraCalle />}
+            {section === "arrastra" && (
+              <ArrastraCalle />
+            )}
 
-            {section === "encuentra" && <EncuentraCalle />}
+            {section === "encuentra" && (
+              <EncuentraCalle />
+            )}
 
-            {section === "rutas" && <RutasMelilla />}
+            {section === "rutas" && (
+              <RutasMelilla />
+            )}
 
-            {section === "examen" && <SimulacroMelilla />}
+            {section === "examen" && (
+              <SimulacroMelilla />
+            )}
 
-            {section === "errores" && <RepasarErrores />}
+            {section === "errores" && (
+              <RepasarErrores />
+            )}
 
-            {section === "calendario" && <CalendarioMelilla />}
+            {section === "calendario" && (
+              <CalendarioMelilla />
+            )}
 
-            {section === "evolucion" && <EvolucionMelilla />}
+            {section === "evolucion" && (
+              <EvolucionMelilla />
+            )}
 
-            {section === "configuracion" && <ConfiguracionMelilla />}
+            {section === "configuracion" && (
+              <ConfiguracionMelilla />
+            )}
+
+            {section === "administracion" &&
+              esAdmin && (
+                <Administracion />
+              )}
+
+            {section === "administracion" &&
+              !esAdmin && (
+                <div
+                  style={{
+                    background: "#fff1f1",
+                    border: "1px solid #d65353",
+                    borderRadius: 12,
+                    padding: 25,
+                    textAlign: "center",
+                    color: "#d65353",
+                  }}
+                >
+                  <Shield size={35} />
+
+                  <h3>Acceso restringido</h3>
+
+                  <p>
+                    No tienes permisos de
+                    administración.
+                  </p>
+                </div>
+              )}
           </>
         )}
       </section>
 
       <footer>
-        <p>Melilla, calle a calle · 2026</p>
+        <p>
+          Melilla, calle a calle · 2026
+        </p>
 
-        <p>Creado con amor para Lucía.</p>
+        <p>
+          Creado con amor para Lucía.
+        </p>
 
         <p
           style={{
@@ -362,7 +760,34 @@ export default function Home() {
         >
           Carol Glez.
         </p>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            fontSize: 11,
+            marginTop: 15,
+            opacity: 0.8,
+          }}
+        >
+          <ShieldCheck
+            size={15}
+            color="#b4955d"
+          />
+
+          Plataforma de acceso restringido
+        </div>
       </footer>
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <AccesoPrivado>
+      <Plataforma />
+    </AccesoPrivado>
   );
 }
