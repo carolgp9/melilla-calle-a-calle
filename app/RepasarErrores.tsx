@@ -2,31 +2,42 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import {
   MapContainer,
   Polyline,
   useMap,
 } from "react-leaflet";
+
+import {
+  Trash2,
+  RotateCcw,
+  CheckCircle2,
+  MapPin,
+  Heart,
+  ArrowLeft,
+  ArrowRight,
+} from "lucide-react";
+
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 import { cargarCalles, type Calle } from "./calles";
 import MapaBase from "./MapaBase";
 
+import {
+  obtenerSimulacros,
+  obtenerRepasos,
+  obtenerCallesExcluidas,
+  eliminarCalleRepaso,
+  reiniciarCalle,
+} from "./gestionDatos";
+
 type ErrorCalle = {
   nombre: string;
   fallos: number;
   ultimaRespuesta: string;
   ultimoError: string;
-};
-
-type Resultado = {
-  fecha: string;
-  preguntas: {
-    calle: string;
-    respuesta: string;
-    correcta: boolean;
-  }[];
 };
 
 type Progreso = Record<
@@ -37,6 +48,51 @@ type Progreso = Record<
     ultimoError: string;
   }
 >;
+
+type Filtro =
+  | "pendientes"
+  | "dominadas"
+  | "excluidas"
+  | "todas";
+
+const azul = "#142b40";
+const dorado = "#b4955d";
+const verde = "#26945b";
+const rojo = "#d65353";
+
+const boton = {
+  padding: "12px 18px",
+  borderRadius: 10,
+  border: "1px solid #b4955d",
+  background: azul,
+  color: "#ffffff",
+  fontWeight: 700,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+} as const;
+
+const botonEliminar = {
+  ...boton,
+  background: "#fff1f1",
+  color: rojo,
+  border: "1px solid " + rojo,
+} as const;
+
+const botonReiniciar = {
+  ...boton,
+  background: "#fcf7ed",
+  color: azul,
+  border: "1px solid " + dorado,
+} as const;
+
+const panel = {
+  padding: 20,
+  borderRadius: 14,
+  border: "1px solid " + dorado,
+};
 
 function AjustarMapa({ calle }: { calle: Calle }) {
   const mapa = useMap();
@@ -56,7 +112,10 @@ function AjustarMapa({ calle }: { calle: Calle }) {
   return null;
 }
 
-function esCorrecta(respuesta: string, nombre: string) {
+function esCorrecta(
+  respuesta: string,
+  nombre: string
+) {
   return (
     respuesta.trim().normalize("NFC") ===
     nombre.trim().normalize("NFC")
@@ -64,12 +123,23 @@ function esCorrecta(respuesta: string, nombre: string) {
 }
 
 export default function RepasarErrores() {
-  const [calles, setCalles] = useState<Calle[]>([]);
-  const [errores, setErrores] = useState<ErrorCalle[]>([]);
-  const [progreso, setProgreso] = useState<Progreso>({});
+  const [calles, setCalles] =
+    useState<Calle[]>([]);
 
-  const [actual, setActual] = useState<ErrorCalle | null>(null);
-  const [respuesta, setRespuesta] = useState("");
+  const [errores, setErrores] =
+    useState<ErrorCalle[]>([]);
+
+  const [progreso, setProgreso] =
+    useState<Progreso>({});
+
+  const [excluidas, setExcluidas] =
+    useState<Record<string, string>>({});
+
+  const [actual, setActual] =
+    useState<ErrorCalle | null>(null);
+
+  const [respuesta, setRespuesta] =
+    useState("");
 
   const [estado, setEstado] = useState<
     "pendiente" | "correcta" | "incorrecta"
@@ -79,85 +149,181 @@ export default function RepasarErrores() {
     "inicio" | "practica"
   >("inicio");
 
-  const [filtro, setFiltro] = useState<
-    "pendientes" | "dominadas" | "todas"
-  >("pendientes");
+  const [filtro, setFiltro] =
+    useState<Filtro>("pendientes");
 
-  const [cargando, setCargando] = useState(true);
-  const [mensaje, setMensaje] = useState("");
+  const [cargando, setCargando] =
+    useState(true);
 
-  useEffect(() => {
-    async function preparar() {
-      try {
-        const datos = await cargarCalles();
-        setCalles(datos);
+  const [mensaje, setMensaje] =
+    useState("");
 
-        const historial: Resultado[] = JSON.parse(
-          localStorage.getItem("melilla-simulacros") || "[]"
-        );
+  const [exito, setExito] =
+    useState("");
 
-        const progresoGuardado: Progreso = JSON.parse(
-          localStorage.getItem("melilla-repaso-errores") || "{}"
-        );
+  function cargarDatos(datos: Calle[]) {
+    try {
+      const historial = obtenerSimulacros();
+      const progresoGuardado = obtenerRepasos();
+      const callesExcluidas =
+        obtenerCallesExcluidas();
 
-        setProgreso(progresoGuardado);
+      const acumulados =
+        new Map<string, ErrorCalle>();
 
-        const acumulados: Record<string, ErrorCalle> = {};
-
-        historial.forEach((resultado) => {
-          resultado.preguntas.forEach((pregunta) => {
-            if (pregunta.correcta) return;
+      historial.forEach((resultado) => {
+        (resultado.preguntas || []).forEach(
+          (pregunta) => {
+            if (
+              pregunta.correcta ||
+              !pregunta.calle
+            ) {
+              return;
+            }
 
             const nombre = pregunta.calle;
 
-            if (!acumulados[nombre]) {
-              acumulados[nombre] = {
+            const registro =
+              acumulados.get(nombre) || {
                 nombre,
                 fallos: 0,
                 ultimaRespuesta: "",
                 ultimoError: "",
               };
-            }
 
-            acumulados[nombre].fallos += 1;
+            registro.fallos += 1;
 
             if (
-              resultado.fecha >=
-              acumulados[nombre].ultimoError
+              !registro.ultimoError ||
+              new Date(resultado.fecha).getTime() >=
+                new Date(
+                  registro.ultimoError
+                ).getTime()
             ) {
-              acumulados[nombre].ultimaRespuesta =
+              registro.ultimaRespuesta =
                 pregunta.respuesta || "";
 
-              acumulados[nombre].ultimoError =
+              registro.ultimoError =
                 resultado.fecha;
             }
-          });
-        });
 
-        const nombresDisponibles = new Set(
-          datos.map((calle) => calle.nombre)
+            acumulados.set(nombre, registro);
+          }
+        );
+      });
+
+      const nombresDisponibles = new Set(
+        datos.map((calle) => calle.nombre)
+      );
+
+      const lista = Array.from(
+        acumulados.values()
+      )
+        .filter((error) =>
+          nombresDisponibles.has(error.nombre)
+        )
+        .sort(
+          (a, b) =>
+            b.fallos - a.fallos ||
+            a.nombre.localeCompare(
+              b.nombre,
+              "es"
+            )
         );
 
-        const lista = Object.values(acumulados)
-          .filter((error) =>
-            nombresDisponibles.has(error.nombre)
-          )
-          .sort((a, b) => b.fallos - a.fallos);
+      setErrores(lista);
+      setProgreso(progresoGuardado);
+      setExcluidas(callesExcluidas);
+      setMensaje("");
 
-        setErrores(lista);
+      return true;
+    } catch {
+      setMensaje(
+        "No se pudieron cargar los datos de repaso."
+      );
+
+      return false;
+    }
+  }
+
+  useEffect(() => {
+    let activo = true;
+    let datosCargados: Calle[] = [];
+
+    function actualizar() {
+      if (
+        activo &&
+        datosCargados.length > 0
+      ) {
+        cargarDatos(datosCargados);
+      }
+    }
+
+    async function preparar() {
+      try {
+        const datos = await cargarCalles();
+
+        if (!activo) return;
+
+        datosCargados = datos;
+
+        setCalles(datos);
+        cargarDatos(datos);
       } catch {
-        setMensaje(
-          "No se pudieron cargar los datos de repaso."
-        );
+        if (activo) {
+          setMensaje(
+            "No se pudieron cargar las calles de Melilla."
+          );
+        }
       } finally {
-        setCargando(false);
+        if (activo) {
+          setCargando(false);
+        }
       }
     }
 
     preparar();
+
+    window.addEventListener(
+      "melilla-datos-actualizados",
+      actualizar
+    );
+
+    window.addEventListener(
+      "storage",
+      actualizar
+    );
+
+    return () => {
+      activo = false;
+
+      window.removeEventListener(
+        "melilla-datos-actualizados",
+        actualizar
+      );
+
+      window.removeEventListener(
+        "storage",
+        actualizar
+      );
+    };
   }, []);
 
+  function estaExcluida(error: ErrorCalle) {
+    const fechaExclusion =
+      excluidas[error.nombre];
+
+    if (!fechaExclusion) return false;
+
+    return (
+      new Date(error.ultimoError).getTime() <=
+      new Date(fechaExclusion).getTime()
+    );
+  }
+
   function estaDominada(error: ErrorCalle) {
+    if (estaExcluida(error)) return false;
+
     const registro = progreso[error.nombre];
 
     return (
@@ -167,7 +333,11 @@ export default function RepasarErrores() {
     );
   }
 
-  function aciertosConsecutivos(error: ErrorCalle) {
+  function aciertosConsecutivos(
+    error: ErrorCalle
+  ) {
+    if (estaExcluida(error)) return 0;
+
     const registro = progreso[error.nombre];
 
     if (
@@ -180,16 +350,25 @@ export default function RepasarErrores() {
     return registro.aciertos;
   }
 
-  const pendientes = errores.filter(
+  const callesActivas = errores.filter(
+    (error) => !estaExcluida(error)
+  );
+
+  const pendientes = callesActivas.filter(
     (error) => !estaDominada(error)
   );
 
-  const dominadas = errores.filter(
+  const dominadas = callesActivas.filter(
     (error) => estaDominada(error)
   );
 
+  const callesEliminadas = errores.filter(
+    (error) => estaExcluida(error)
+  );
+
   const totalFallos = errores.reduce(
-    (total, error) => total + error.fallos,
+    (total, error) =>
+      total + error.fallos,
     0
   );
 
@@ -198,24 +377,103 @@ export default function RepasarErrores() {
       ? pendientes
       : filtro === "dominadas"
       ? dominadas
+      : filtro === "excluidas"
+      ? callesEliminadas
       : errores;
 
-  const porcentaje = errores.length
+  const porcentaje = callesActivas.length
     ? Math.round(
-        (dominadas.length / errores.length) * 100
+        (dominadas.length /
+          callesActivas.length) *
+          100
       )
     : 0;
 
   const calleActual = calles.find(
-    (calle) => calle.nombre === actual?.nombre
+    (calle) =>
+      calle.nombre === actual?.nombre
   );
 
+  function volver() {
+    setVista("inicio");
+    setActual(null);
+    setRespuesta("");
+    setEstado("pendiente");
+  }
+
+  function borrarCalle(error: ErrorCalle) {
+    setMensaje("");
+    setExito("");
+
+    try {
+      if (eliminarCalleRepaso(error.nombre)) {
+        const actualizado = cargarDatos(calles);
+
+        if (actual?.nombre === error.nombre) {
+          volver();
+        }
+
+        if (actualizado) {
+          setExito(
+            "Calle eliminada del repaso. Puedes recuperarla desde el apartado Eliminadas. Tus notas no han cambiado."
+          );
+        }
+      }
+    } catch {
+      setMensaje(
+        "No se ha podido eliminar la calle."
+      );
+    }
+  }
+
+  function reiniciarProgresoCalle(
+    error: ErrorCalle
+  ) {
+    setMensaje("");
+    setExito("");
+
+    const estabaEliminada =
+      estaExcluida(error);
+
+    try {
+      if (reiniciarCalle(error.nombre)) {
+        const actualizado = cargarDatos(calles);
+
+        if (actual?.nombre === error.nombre) {
+          volver();
+        }
+
+        if (actualizado) {
+          setFiltro("pendientes");
+
+          setExito(
+            estabaEliminada
+              ? "Calle recuperada correctamente. Ya puedes volver a practicarla."
+              : "Progreso reiniciado. La calle vuelve a estar pendiente con 0 de 3 aciertos."
+          );
+        }
+      }
+    } catch {
+      setMensaje(
+        "No se ha podido actualizar la calle."
+      );
+    }
+  }
+
   function comenzar(error: ErrorCalle) {
+    if (estaExcluida(error)) return;
+
     setActual(error);
     setRespuesta("");
     setEstado("pendiente");
     setMensaje("");
+    setExito("");
     setVista("practica");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   }
 
   function comenzarRepaso() {
@@ -223,7 +481,9 @@ export default function RepasarErrores() {
 
     const seleccionada =
       pendientes[
-        Math.floor(Math.random() * pendientes.length)
+        Math.floor(
+          Math.random() * pendientes.length
+        )
       ];
 
     comenzar(seleccionada);
@@ -243,92 +503,143 @@ export default function RepasarErrores() {
       actual.nombre
     );
 
-    const anteriores = aciertosConsecutivos(actual);
-
-    const nuevoProgreso: Progreso = {
-      ...progreso,
-      [actual.nombre]: {
-        aciertos: correcta
-          ? Math.min(3, anteriores + 1)
-          : 0,
-        fecha: new Date().toISOString(),
-        ultimoError: actual.ultimoError,
-      },
-    };
-
-    setProgreso(nuevoProgreso);
-
     try {
+      const historialActual =
+        obtenerSimulacros();
+
+      const ultimoError = historialActual
+        .filter((examen) =>
+          (examen.preguntas || []).some(
+            (pregunta) =>
+              pregunta.calle === actual.nombre &&
+              !pregunta.correcta
+          )
+        )
+        .sort(
+          (a, b) =>
+            new Date(b.fecha).getTime() -
+            new Date(a.fecha).getTime()
+        )[0]?.fecha;
+
+      const exclusion =
+        obtenerCallesExcluidas()[actual.nombre];
+
+      if (
+        ultimoError !== actual.ultimoError ||
+        (
+          exclusion &&
+          new Date(actual.ultimoError).getTime() <=
+            new Date(exclusion).getTime()
+        )
+      ) {
+        cargarDatos(calles);
+        volver();
+
+        setMensaje(
+          "Los datos de esta calle han cambiado. Selecciónala nuevamente para continuar."
+        );
+
+        return;
+      }
+
+      const progresoGuardado =
+        obtenerRepasos();
+
+      const registro =
+        progresoGuardado[actual.nombre];
+
+      const anteriores =
+        registro &&
+        registro.ultimoError === actual.ultimoError
+          ? registro.aciertos
+          : 0;
+
+      const nuevoProgreso: Progreso = {
+        ...progresoGuardado,
+
+        [actual.nombre]: {
+          aciertos: correcta
+            ? Math.min(3, anteriores + 1)
+            : 0,
+
+          fecha: new Date().toISOString(),
+
+          ultimoError: actual.ultimoError,
+        },
+      };
+
       localStorage.setItem(
         "melilla-repaso-errores",
         JSON.stringify(nuevoProgreso)
       );
+
+      setProgreso(nuevoProgreso);
+      setMensaje("");
+
+      setEstado(
+        correcta
+          ? "correcta"
+          : "incorrecta"
+      );
+
+      window.dispatchEvent(
+        new Event("melilla-datos-actualizados")
+      );
     } catch {
       setMensaje(
-        "No se ha podido guardar el progreso."
+        "No se ha podido guardar el progreso. Inténtalo nuevamente."
       );
     }
-
-    setEstado(
-      correcta ? "correcta" : "incorrecta"
-    );
   }
 
   function siguiente() {
     const disponibles = pendientes.filter(
-      (error) => error.nombre !== actual?.nombre
+      (error) =>
+        error.nombre !== actual?.nombre
     );
 
     if (disponibles.length) {
       comenzar(
         disponibles[
-          Math.floor(Math.random() * disponibles.length)
+          Math.floor(
+            Math.random() *
+              disponibles.length
+          )
         ]
       );
     } else if (pendientes.length) {
       comenzar(pendientes[0]);
     } else {
-      setVista("inicio");
-      setActual(null);
+      volver();
+
+      setExito(
+        "¡Repaso finalizado! No tienes calles pendientes."
+      );
     }
   }
 
-  function volver() {
-    setVista("inicio");
-    setActual(null);
-    setRespuesta("");
-    setEstado("pendiente");
-  }
-
-  const boton = {
-    padding: "12px 18px",
-    borderRadius: 10,
-    border: "1px solid #b4955d",
-    background: "#142b40",
-    color: "#ffffff",
-    fontWeight: 700,
-    cursor: "pointer",
-  };
-
-  const panel = {
-    padding: 20,
-    borderRadius: 14,
-    border: "1px solid #b4955d",
-  };
-
   if (cargando) {
-    return <p>Preparando tu repaso personalizado...</p>;
+    return (
+      <p>
+        Preparando tu repaso personalizado...
+      </p>
+    );
   }
 
-  if (vista === "practica" && actual && calleActual) {
-    const aciertos = aciertosConsecutivos(actual);
+  if (
+    vista === "practica" &&
+    actual &&
+    calleActual
+  ) {
+    const aciertos =
+      aciertosConsecutivos(actual);
 
     const color =
       estado === "correcta"
-        ? "#26945b"
+        ? verde
         : estado === "incorrecta"
-        ? "#d65353"
-        : "#b4955d";
+        ? rojo
+        : dorado;
 
     return (
       <div style={{ display: "grid", gap: 18 }}>
@@ -337,7 +648,8 @@ export default function RepasarErrores() {
           style={boton}
           onClick={volver}
         >
-          ← Volver a mis errores
+          <ArrowLeft size={18} />
+          Volver a mis errores
         </button>
 
         <h2>Repasar errores</h2>
@@ -351,7 +663,9 @@ export default function RepasarErrores() {
           <p>
             Has fallado esta calle{" "}
             <strong>{actual.fallos}</strong>{" "}
-            {actual.fallos === 1 ? "vez" : "veces"}
+            {actual.fallos === 1
+              ? "vez"
+              : "veces"}
             {" "}en tus simulacros.
           </p>
 
@@ -376,7 +690,7 @@ export default function RepasarErrores() {
                   borderRadius: "50%",
                   background:
                     aciertos >= n
-                      ? "#26945b"
+                      ? verde
                       : "#e5e7eb",
                   color:
                     aciertos >= n
@@ -396,13 +710,18 @@ export default function RepasarErrores() {
 
         <div
           style={{
-            background: "#142b40",
+            background: azul,
             color: "#ffffff",
             padding: 22,
             borderRadius: 14,
             textAlign: "center",
           }}
         >
+          <MapPin
+            size={30}
+            color="#e5c997"
+          />
+
           <h2 style={{ color: "#ffffff" }}>
             ¿Recuerdas esta calle?
           </h2>
@@ -422,7 +741,7 @@ export default function RepasarErrores() {
             width: "100%",
             borderRadius: 14,
             background: "#eee9df",
-            border: "2px solid #b4955d",
+            border: "2px solid " + dorado,
             boxSizing: "border-box",
             zIndex: 1,
           }}
@@ -434,7 +753,7 @@ export default function RepasarErrores() {
           <Polyline
             positions={calleActual.trazados}
             pathOptions={{
-              color: "#142b40",
+              color: azul,
               weight: 12,
               opacity: 1,
               interactive: false,
@@ -512,7 +831,9 @@ export default function RepasarErrores() {
                 ...boton,
                 width: "100%",
                 marginTop: 15,
-                opacity: respuesta.trim() ? 1 : 0.5,
+                opacity: respuesta.trim()
+                  ? 1
+                  : 0.5,
               }}
             >
               Comprobar respuesta
@@ -568,13 +889,18 @@ export default function RepasarErrores() {
             style={boton}
           >
             {pendientes.length
-              ? "Siguiente calle →"
+              ? "Siguiente calle"
               : "Finalizar repaso"}
+
+            <ArrowRight size={18} />
           </button>
         )}
 
         {mensaje && (
-          <p style={{ color: "#d65353" }}>
+          <p
+            role="alert"
+            style={{ color: rojo }}
+          >
             {mensaje}
           </p>
         )}
@@ -597,13 +923,18 @@ export default function RepasarErrores() {
 
       <div
         style={{
-          background: "#142b40",
+          background: azul,
           color: "#ffffff",
           borderRadius: 16,
           padding: 25,
           textAlign: "center",
         }}
       >
+        <RotateCcw
+          size={35}
+          color="#e5c997"
+        />
+
         <h2 style={{ color: "#e5c997" }}>
           De cada error nace un aprendizaje
         </h2>
@@ -615,9 +946,41 @@ export default function RepasarErrores() {
       </div>
 
       {mensaje && (
-        <p style={{ color: "#d65353" }}>
+        <div
+          role="alert"
+          style={{
+            background: "#fff1f1",
+            color: rojo,
+            padding: 15,
+            borderRadius: 10,
+            border: "1px solid #e8b5b5",
+          }}
+        >
           {mensaje}
-        </p>
+        </div>
+      )}
+
+      {exito && (
+        <div
+          role="status"
+          style={{
+            background: "#e5f5eb",
+            color: verde,
+            padding: 15,
+            borderRadius: 10,
+            border: "1px solid #a9d8b7",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <CheckCircle2
+            size={24}
+            style={{ flexShrink: 0 }}
+          />
+
+          {exito}
+        </div>
       )}
 
       <div
@@ -633,22 +996,27 @@ export default function RepasarErrores() {
           {
             titulo: "Calles detectadas",
             valor: errores.length,
-            color: "#142b40",
+            color: azul,
           },
           {
             titulo: "Pendientes",
             valor: pendientes.length,
-            color: "#d65353",
+            color: rojo,
           },
           {
             titulo: "Dominadas",
             valor: dominadas.length,
-            color: "#26945b",
+            color: verde,
+          },
+          {
+            titulo: "Eliminadas",
+            valor: callesEliminadas.length,
+            color: "#718096",
           },
           {
             titulo: "Errores en exámenes",
             valor: totalFallos,
-            color: "#b4955d",
+            color: dorado,
           },
         ].map((dato) => (
           <div
@@ -695,7 +1063,7 @@ export default function RepasarErrores() {
             style={{
               height: "100%",
               width: porcentaje + "%",
-              background: "#26945b",
+              background: verde,
               transition: "width 0.4s",
             }}
           />
@@ -706,6 +1074,11 @@ export default function RepasarErrores() {
           consigues tres respuestas correctas
           consecutivas en el repaso.
         </p>
+
+        <small>
+          Las calles eliminadas no cuentan
+          como pendientes ni como dominadas.
+        </small>
       </div>
 
       {!errores.length ? (
@@ -715,7 +1088,9 @@ export default function RepasarErrores() {
             textAlign: "center",
           }}
         >
-          <h2>Todavía no tienes errores registrados</h2>
+          <h2>
+            Todavía no tienes errores registrados
+          </h2>
 
           <p>
             Realiza un simulacro de examen.
@@ -734,6 +1109,7 @@ export default function RepasarErrores() {
                 fontSize: 17,
               }}
             >
+              <MapPin size={21} />
               Comenzar repaso personalizado
             </button>
           ) : (
@@ -746,11 +1122,18 @@ export default function RepasarErrores() {
                 textAlign: "center",
               }}
             >
-              <h3>¡Enhorabuena!</h3>
+              <CheckCircle2 size={30} />
+
+              <h3>
+                {callesActivas.length
+                  ? "¡Enhorabuena!"
+                  : "No tienes repasos activos"}
+              </h3>
 
               <p>
-                Has dominado todas las calles
-                pendientes de repaso.
+                {callesActivas.length
+                  ? "Has dominado todas las calles activas del repaso."
+                  : "Puedes recuperar las calles eliminadas cuando quieras."}
               </p>
             </div>
           )}
@@ -774,6 +1157,11 @@ export default function RepasarErrores() {
                 total: dominadas.length,
               },
               {
+                id: "excluidas" as const,
+                titulo: "Eliminadas",
+                total: callesEliminadas.length,
+              },
+              {
                 id: "todas" as const,
                 titulo: "Todas",
                 total: errores.length,
@@ -781,13 +1169,22 @@ export default function RepasarErrores() {
             ].map((opcion) => (
               <button
                 key={opcion.id}
-                onClick={() => setFiltro(opcion.id)}
+                onClick={() =>
+                  setFiltro(opcion.id)
+                }
+                aria-pressed={
+                  filtro === opcion.id
+                }
                 style={{
                   ...boton,
                   background:
                     filtro === opcion.id
-                      ? "#142b40"
-                      : "#b4955d",
+                      ? azul
+                      : "#fcf7ed",
+                  color:
+                    filtro === opcion.id
+                      ? "#ffffff"
+                      : azul,
                 }}
               >
                 {opcion.titulo} ({opcion.total})
@@ -795,14 +1192,48 @@ export default function RepasarErrores() {
             ))}
           </div>
 
+          {filtro === "excluidas" && (
+            <div
+              style={{
+                ...panel,
+                fontSize: 14,
+                lineHeight: 1.7,
+              }}
+            >
+              Aquí encontrarás las calles que
+              has eliminado del repaso.
+
+              Puedes recuperarlas en cualquier
+              momento sin modificar tus notas.
+
+              Si vuelves a fallar una de estas
+              calles en un nuevo simulacro,
+              regresará automáticamente a
+              tus repasos pendientes.
+            </div>
+          )}
+
           {listaVisible.length === 0 && (
-            <p>No hay calles en este apartado.</p>
+            <p>
+              No hay calles en este apartado.
+            </p>
           )}
 
           {listaVisible.map((error) => {
-            const dominada = estaDominada(error);
+            const eliminada =
+              estaExcluida(error);
+
+            const dominada =
+              estaDominada(error);
+
             const aciertos =
               aciertosConsecutivos(error);
+
+            const colorEstado = eliminada
+              ? "#718096"
+              : dominada
+              ? verde
+              : rojo;
 
             return (
               <div
@@ -810,10 +1241,7 @@ export default function RepasarErrores() {
                 style={{
                   ...panel,
                   borderLeft:
-                    "5px solid " +
-                    (dominada
-                      ? "#26945b"
-                      : "#d65353"),
+                    "5px solid " + colorEstado,
                 }}
               >
                 <div
@@ -825,16 +1253,22 @@ export default function RepasarErrores() {
                     gap: 10,
                   }}
                 >
-                  <h3>{error.nombre}</h3>
+                  <h3
+                    style={{
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {error.nombre}
+                  </h3>
 
                   <strong
                     style={{
-                      color: dominada
-                        ? "#26945b"
-                        : "#d65353",
+                      color: colorEstado,
                     }}
                   >
-                    {dominada
+                    {eliminada
+                      ? "Eliminada del repaso"
+                      : dominada
                       ? "✓ Dominada"
                       : "Pendiente"}
                   </strong>
@@ -847,64 +1281,196 @@ export default function RepasarErrores() {
 
                 <p>
                   Última respuesta incorrecta:{" "}
+
                   <strong>
                     {error.ultimaRespuesta ||
                       "Sin contestar"}
                   </strong>
                 </p>
 
-                <p>
-                  Aciertos consecutivos:{" "}
-                  <strong>{aciertos}/3</strong>
-                </p>
-
-                <div
+                <p
                   style={{
-                    display: "flex",
-                    gap: 6,
-                    marginBottom: 15,
+                    fontSize: 13,
+                    color: "#718096",
                   }}
                 >
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      style={{
-                        height: 8,
-                        flex: 1,
-                        borderRadius: 8,
-                        background:
-                          aciertos >= n
-                            ? "#26945b"
-                            : "#e5e7eb",
-                      }}
-                    />
-                  ))}
-                </div>
+                  Último error:{" "}
 
-                <button
-                  onClick={() => comenzar(error)}
-                  style={boton}
-                >
-                  {dominada
-                    ? "Volver a practicar"
-                    : "Practicar esta calle"}
-                </button>
+                  {new Date(
+                    error.ultimoError
+                  ).toLocaleDateString("es-ES")}
+                </p>
+
+                {!eliminada && (
+                  <>
+                    <p>
+                      Aciertos consecutivos:{" "}
+
+                      <strong>{aciertos}/3</strong>
+                    </p>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 6,
+                        marginBottom: 15,
+                      }}
+                    >
+                      {[1, 2, 3].map((n) => (
+                        <div
+                          key={n}
+                          style={{
+                            height: 8,
+                            flex: 1,
+                            borderRadius: 8,
+                            background:
+                              aciertos >= n
+                                ? verde
+                                : "#e5e7eb",
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {eliminada ? (
+                  <div
+                    style={{
+                      background: "#f8f9fa",
+                      color: azul,
+                      borderRadius: 10,
+                      padding: 15,
+                    }}
+                  >
+                    <p
+                      style={{
+                        fontSize: 14,
+                        marginTop: 0,
+                      }}
+                    >
+                      Esta calle no aparecerá
+                      en el repaso personalizado
+                      mientras esté excluida.
+                    </p>
+
+                    <button
+                      onClick={() =>
+                        reiniciarProgresoCalle(
+                          error
+                        )
+                      }
+                      style={{
+                        ...boton,
+                        background: verde,
+                        border: "1px solid " + verde,
+                      }}
+                    >
+                      <RotateCcw size={18} />
+                      Recuperar calle
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 10,
+                      marginTop: 18,
+                    }}
+                  >
+                    <button
+                      onClick={() =>
+                        comenzar(error)
+                      }
+                      style={boton}
+                    >
+                      <MapPin size={18} />
+
+                      {dominada
+                        ? "Volver a practicar"
+                        : "Practicar esta calle"}
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        reiniciarProgresoCalle(
+                          error
+                        )
+                      }
+                      style={botonReiniciar}
+                    >
+                      <RotateCcw size={17} />
+                      Reiniciar calle
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        borrarCalle(error)
+                      }
+                      style={botonEliminar}
+                    >
+                      <Trash2 size={17} />
+                      Eliminar calle
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
         </>
       )}
 
+      <div style={panel}>
+        <h3>Gestiona tus repasos</h3>
+
+        <p>
+          <strong>Practicar:</strong>{" "}
+          vuelve a identificar la calle
+          en el mapa.
+        </p>
+
+        <p>
+          <strong>Reiniciar:</strong>{" "}
+          elimina los aciertos consecutivos
+          y vuelve a empezar desde cero.
+        </p>
+
+        <p>
+          <strong>Eliminar:</strong>{" "}
+          retira temporalmente la calle
+          del repaso sin borrar tus exámenes.
+        </p>
+
+        <p>
+          <strong>Recuperar:</strong>{" "}
+          devuelve una calle eliminada
+          a los repasos pendientes.
+        </p>
+
+        <small>
+          Los cambios se reflejan en
+          el apartado Mi evolución.
+        </small>
+      </div>
+
       <div
         style={{
-          background: "#142b40",
+          background: azul,
           color: "#e5c997",
           padding: 25,
           borderRadius: 14,
           textAlign: "center",
         }}
       >
-        <h3>Cada calle, un paso más hacia tu plaza.</h3>
+        <Heart
+          size={30}
+          color="#e5c997"
+        />
+
+        <h3>
+          Cada calle, un paso más hacia tu plaza.
+        </h3>
 
         <p>
           Confía en ti y en todo lo que estás
