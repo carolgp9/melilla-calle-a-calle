@@ -10,7 +10,7 @@ import {
   Tooltip,
   useMap,
 } from "react-leaflet";
-import L from "leaflet";
+import MapaBase from "./MapaBase";
 import "leaflet/dist/leaflet.css";
 
 type Punto = [number, number];
