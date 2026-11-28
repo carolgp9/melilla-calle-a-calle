@@ -10,7 +10,8 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { cargarCalles, Calle } from "./calles";
+import { cargarCalles, type Calle } from "./calles";
+import MapaBase from "./MapaBase";
 
 type Punto = [number, number];
 
@@ -427,11 +428,12 @@ export default function ArrastraCalle() {
         center={[35.2923, -2.9381]}
         zoom={17}
         maxZoom={21}
+        preferCanvas={true}
         style={{
           height: 600,
           width: "100%",
           borderRadius: 14,
-          background: "#eae8e2",
+          background: "#eee9df",
         }}
       >
         <AjustarMapa calles={ronda} />
@@ -442,14 +444,16 @@ export default function ArrastraCalle() {
           corregido={corregido}
         />
 
-        {calles.map((calle, i) => (
+        <MapaBase />
+
+        {ronda.map((calle, i) => (
           <Polyline
-            key={"fondo-" + i}
+            key={"borde-" + i}
             positions={calle.trazados}
             pathOptions={{
-              color: "#b7b7b7",
-              weight: 2,
-              opacity: 0.8,
+              color: "#142b40",
+              weight: 12,
+              opacity: 0.9,
               interactive: false,
             }}
           />
