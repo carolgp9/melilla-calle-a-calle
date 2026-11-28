@@ -10,6 +10,7 @@ import {
   Tooltip,
   useMap,
 } from "react-leaflet";
+import L from "leaflet";
 import MapaBase from "./MapaBase";
 import "leaflet/dist/leaflet.css";
 
@@ -366,6 +367,7 @@ export default function RutasMelilla() {
     fontSize: 15,
     background: "white",
     color: "#142b40",
+    boxSizing: "border-box" as const,
   };
 
   const ocultarNombres =
@@ -551,22 +553,17 @@ export default function RutasMelilla() {
         center={[35.2915, -2.9381]}
         zoom={15}
         maxZoom={19}
+        preferCanvas={true}
         style={{
           width: "100%",
           height: 550,
           borderRadius: 15,
-          background: "#eae8e2",
+          background: "#eee9df",
         }}
       >
 
         {ocultarNombres ? (
-          <TileLayer
-            key="sin-nombres"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png"
-            subdomains="abcd"
-            maxZoom={19}
-          />
+          <MapaBase />
         ) : (
           <TileLayer
             key="con-nombres"
@@ -733,7 +730,6 @@ export default function RutasMelilla() {
               ...selector,
               minHeight: 160,
               resize: "vertical",
-              boxSizing: "border-box",
             }}
           />
 
