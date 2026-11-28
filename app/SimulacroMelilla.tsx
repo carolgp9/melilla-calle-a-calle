@@ -16,6 +16,10 @@ import {
   useSincronizacionMelilla,
 } from "./SincronizacionMelilla";
 
+import {
+  MotivacionResultado,
+} from "./MotivacionLucia";
+
 type Fase = "configuracion" | "examen" | "resultado";
 
 type EstadoGuardado =
@@ -1013,6 +1017,15 @@ export default function SimulacroMelilla() {
             : "Cada error es una oportunidad para aprender."}
         </h3>
       </div>
+
+      {/* MENSAJE PERSONAL PARA LUCIA */}
+
+      <MotivacionResultado
+        key={inicio}
+        nota={nota}
+      />
+
+      {/* ESTADISTICAS DEL SIMULACRO */}
 
       <div
         style={{
