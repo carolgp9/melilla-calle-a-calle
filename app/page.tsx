@@ -15,6 +15,7 @@ import {
   RotateCcw,
   CalendarDays,
   ChartNoAxesCombined,
+  Settings,
   Shield,
   Heart,
   ArrowRight,
@@ -85,6 +86,22 @@ const CalendarioMelilla = dynamic(
   }
 );
 
+const EvolucionMelilla = dynamic(
+  () => import("./EvolucionMelilla"),
+  {
+    ssr: false,
+    loading: () => <p>Calculando tu evolución...</p>,
+  }
+);
+
+const ConfiguracionMelilla = dynamic(
+  () => import("./ConfiguracionMelilla"),
+  {
+    ssr: false,
+    loading: () => <p>Cargando tu configuración...</p>,
+  }
+);
+
 const modules = [
   {
     id: "mapa",
@@ -145,9 +162,16 @@ const modules = [
   {
     id: "evolucion",
     title: "Mi evolución",
-    description: "Descubre cuánto has avanzado hacia tu objetivo.",
+    description: "Consulta tus notas, estadísticas, gráficas de progreso y logros conseguidos.",
     icon: ChartNoAxesCombined,
-    active: false,
+    active: true,
+  },
+  {
+    id: "configuracion",
+    title: "Mi configuración",
+    description: "Gestiona tus datos, realiza copias de seguridad y reinicia tu progreso cuando lo necesites.",
+    icon: Settings,
+    active: true,
   },
 ];
 
@@ -316,6 +340,10 @@ export default function Home() {
             {section === "errores" && <RepasarErrores />}
 
             {section === "calendario" && <CalendarioMelilla />}
+
+            {section === "evolucion" && <EvolucionMelilla />}
+
+            {section === "configuracion" && <ConfiguracionMelilla />}
           </>
         )}
       </section>
