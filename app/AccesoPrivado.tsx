@@ -1,0 +1,1622 @@
+
+"use client";
+
+import {
+  useEffect,
+  useState,
+  useCallback,
+  type ReactNode,
+  type FormEvent,
+} from "react";
+
+import {
+  createClient,
+  type SupabaseClient,
+  type User,
+} from "@supabase/supabase-js";
+
+import {
+  ShieldCheck,
+  MapPinned,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  UserRound,
+  Clock,
+  Ban,
+  CheckCircle2,
+  LogOut,
+  RefreshCw,
+  ArrowLeft,
+  Heart,
+  KeyRound,
+  AlertCircle,
+} from "lucide-react";
+
+const azul = "#142b40";
+const dorado = "#b4955d";
+const verde = "#26945b";
+const rojo = "#d65353";
+const gris = "#718096";
+
+type Permisos = {
+  user_id: string;
+  is_admin: boolean;
+  status:
+    | "pending"
+    | "approved"
+    | "rejected"
+    | "blocked";
+  access_callejero: boolean;
+  access_academia: boolean;
+};
+
+type Modo =
+  | "login"
+  | "registro"
+  | "recuperar"
+  | "nueva-password";
+
+type Estado =
+  | "cargando"
+  | "sin-sesion"
+  | "autorizado"
+  | "pendiente"
+  | "rechazado"
+  | "bloqueado"
+  | "sin-permiso"
+  | "error";
+
+let cliente: SupabaseClient | null = null;
+
+export function obtenerSupabase() {
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) {
+    throw new Error(
+      "La conexión con Supabase no está configurada."
+    );
+  }
+
+  if (!cliente) {
+    cliente = createClient(url, key);
+  }
+
+  return cliente;
+}
+
+const campo = {
+  width: "100%",
+  padding: "14px 15px",
+  border: "1px solid #d1d5db",
+  borderRadius: 10,
+  fontSize: 15,
+  color: azul,
+  background: "#ffffff",
+  boxSizing: "border-box",
+} as const;
+
+const boton = {
+  width: "100%",
+  background: azul,
+  color: "#ffffff",
+  border: "1px solid " + dorado,
+  borderRadius: 10,
+  padding: "14px 18px",
+  fontSize: 15,
+  fontWeight: 700,
+  cursor: "pointer",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 9,
+} as const;
+
+const botonSecundario = {
+  ...boton,
+  background: "#ffffff",
+  color: azul,
+};
+
+function traducirError(mensaje: string) {
+  const texto = mensaje.toLowerCase();
+
+  if (
+    texto.includes("invalid login credentials")
+  ) {
+    return "El correo electrónico o la contraseña no son correctos.";
+  }
+
+  if (
+    texto.includes("email not confirmed")
+  ) {
+    return "Debes confirmar tu correo electrónico antes de iniciar sesión.";
+  }
+
+  if (
+    texto.includes("already registered")
+  ) {
+    return "No se pudo completar el registro. Si ya tienes una cuenta, inicia sesión.";
+  }
+
+  if (
+    texto.includes("rate limit") ||
+    texto.includes("too many requests")
+  ) {
+    return "Has realizado demasiados intentos. Espera unos minutos.";
+  }
+
+  if (
+    texto.includes("password")
+  ) {
+    return "Comprueba que la contraseña cumple los requisitos de seguridad.";
+  }
+
+  if (
+    texto.includes("failed to fetch")
+  ) {
+    return "No se pudo conectar con Supabase. Comprueba tu conexión.";
+  }
+
+  return mensaje;
+}
+
+export default function AccesoPrivado({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [modo, setModo] =
+    useState<Modo>("login");
+
+  const [estado, setEstado] =
+    useState<Estado>("cargando");
+
+  const [usuario, setUsuario] =
+    useState<User | null>(null);
+
+  const [permisos, setPermisos] =
+    useState<Permisos | null>(null);
+
+  const [nombre, setNombre] =
+    useState("");
+
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
+  const [confirmarPassword, setConfirmarPassword] =
+    useState("");
+
+  const [mostrarPassword, setMostrarPassword] =
+    useState(false);
+
+  const [ocupado, setOcupado] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [mensaje, setMensaje] =
+    useState("");
+
+  const [acepta, setAcepta] =
+    useState(false);
+
+  const comprobarAcceso = useCallback(
+    async () => {
+      try {
+        const supabase = obtenerSupabase();
+
+        const {
+          data: { session },
+          error: errorSesion,
+        } = await supabase.auth.getSession();
+
+        if (errorSesion) {
+          throw errorSesion;
+        }
+
+        if (!session) {
+          setUsuario(null);
+          setPermisos(null);
+          setEstado("sin-sesion");
+          return;
+        }
+
+        const {
+          data: { user },
+          error: errorUsuario,
+        } = await supabase.auth.getUser();
+
+        if (errorUsuario || !user) {
+          setUsuario(null);
+          setPermisos(null);
+          setEstado("sin-sesion");
+          return;
+        }
+
+        setUsuario(user);
+
+        const {
+          data,
+          error: errorPermisos,
+        } = await supabase
+          .from("access_permissions")
+          .select(
+            "user_id,is_admin,status,access_callejero,access_academia"
+          )
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (errorPermisos) {
+          throw errorPermisos;
+        }
+
+        if (!data) {
+          setPermisos(null);
+          setEstado("pendiente");
+          return;
+        }
+
+        const permiso = data as Permisos;
+
+        setPermisos(permiso);
+
+        if (permiso.status === "pending") {
+          setEstado("pendiente");
+          return;
+        }
+
+        if (permiso.status === "rejected") {
+          setEstado("rechazado");
+          return;
+        }
+
+        if (permiso.status === "blocked") {
+          setEstado("bloqueado");
+          return;
+        }
+
+        if (
+          permiso.status !== "approved" ||
+          !permiso.access_callejero
+        ) {
+          setEstado("sin-permiso");
+          return;
+        }
+
+        const {
+          data: acceso,
+          error: errorAcceso,
+        } = await supabase.rpc(
+          "tiene_acceso",
+          {
+            plataforma: "callejero",
+          }
+        );
+
+        if (errorAcceso) {
+          throw errorAcceso;
+        }
+
+        if (acceso !== true) {
+          setEstado("sin-permiso");
+          return;
+        }
+
+        setError("");
+        setEstado("autorizado");
+      } catch {
+        setPermisos(null);
+        setEstado("error");
+
+        setError(
+          "No se ha podido comprobar tu autorización. Vuelve a intentarlo."
+        );
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    let cancelar:
+      | (() => void)
+      | undefined;
+
+    let temporizador:
+      | ReturnType<typeof setTimeout>
+      | undefined;
+
+    let activo = true;
+
+    try {
+      const supabase = obtenerSupabase();
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange(
+        (evento, session) => {
+          if (!activo) return;
+
+          if (evento === "PASSWORD_RECOVERY") {
+            setModo("nueva-password");
+            setPassword("");
+            setConfirmarPassword("");
+            setUsuario(session?.user || null);
+            setEstado("sin-sesion");
+            return;
+          }
+
+          if (evento === "SIGNED_OUT") {
+            setUsuario(null);
+            setPermisos(null);
+            setEstado("sin-sesion");
+            setModo("login");
+            return;
+          }
+
+          if (
+            evento === "SIGNED_IN" ||
+            evento === "INITIAL_SESSION" ||
+            evento === "TOKEN_REFRESHED"
+          ) {
+            clearTimeout(temporizador);
+
+            temporizador = setTimeout(() => {
+              if (activo) {
+                void comprobarAcceso();
+              }
+            }, 0);
+          }
+        }
+      );
+
+      cancelar = () =>
+        subscription.unsubscribe();
+    } catch {
+      setEstado("error");
+
+      setError(
+        "La conexión con Supabase no está disponible."
+      );
+    }
+
+    return () => {
+      activo = false;
+      clearTimeout(temporizador);
+      cancelar?.();
+    };
+  }, [comprobarAcceso]);
+
+  useEffect(() => {
+    if (modo === "nueva-password") {
+      return;
+    }
+
+    if (
+      estado !== "autorizado" &&
+      estado !== "pendiente" &&
+      estado !== "sin-permiso" &&
+      estado !== "bloqueado" &&
+      estado !== "rechazado"
+    ) {
+      return;
+    }
+
+    const intervalo = window.setInterval(
+      () => {
+        void comprobarAcceso();
+      },
+      30000
+    );
+
+    function alVolver() {
+      if (
+        document.visibilityState === "visible"
+      ) {
+        void comprobarAcceso();
+      }
+    }
+
+    document.addEventListener(
+      "visibilitychange",
+      alVolver
+    );
+
+    return () => {
+      window.clearInterval(intervalo);
+
+      document.removeEventListener(
+        "visibilitychange",
+        alVolver
+      );
+    };
+  }, [
+    estado,
+    modo,
+    comprobarAcceso,
+  ]);
+
+  function cambiarModo(nuevoModo: Modo) {
+    setModo(nuevoModo);
+    setError("");
+    setMensaje("");
+    setPassword("");
+    setConfirmarPassword("");
+    setMostrarPassword(false);
+  }
+
+  async function iniciarSesion(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+
+    if (ocupado) return;
+
+    setOcupado(true);
+    setError("");
+    setMensaje("");
+
+    try {
+      const supabase = obtenerSupabase();
+
+      const { error } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      setPassword("");
+
+      await comprobarAcceso();
+    } catch (e) {
+      setError(
+        traducirError(
+          e instanceof Error
+            ? e.message
+            : "No se pudo iniciar sesión."
+        )
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function registrarse(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+
+    if (ocupado) return;
+
+    setError("");
+    setMensaje("");
+
+    if (nombre.trim().length < 2) {
+      setError(
+        "Introduce tu nombre completo."
+      );
+      return;
+    }
+
+    if (password.length < 8) {
+      setError(
+        "La contraseña debe tener al menos 8 caracteres."
+      );
+      return;
+    }
+
+    if (password !== confirmarPassword) {
+      setError(
+        "Las contraseñas no coinciden."
+      );
+      return;
+    }
+
+    if (!acepta) {
+      setError(
+        "Debes aceptar que el acceso está sujeto a autorización."
+      );
+      return;
+    }
+
+    setOcupado(true);
+
+    try {
+      const supabase = obtenerSupabase();
+
+      const {
+        data,
+        error,
+      } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            nombre: nombre.trim(),
+          },
+          emailRedirectTo:
+            window.location.origin,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      setPassword("");
+      setConfirmarPassword("");
+      setAcepta(false);
+
+      if (data.session) {
+        await comprobarAcceso();
+      } else {
+        setModo("login");
+
+        setMensaje(
+          "Si el registro se ha completado, recibirás un correo de confirmación. Después deberás esperar la autorización de la administradora."
+        );
+      }
+    } catch (e) {
+      setError(
+        traducirError(
+          e instanceof Error
+            ? e.message
+            : "No se pudo completar el registro."
+        )
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function recuperarPassword(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+
+    if (ocupado) return;
+
+    setOcupado(true);
+    setError("");
+    setMensaje("");
+
+    try {
+      const supabase = obtenerSupabase();
+
+      const { error } =
+        await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo:
+              window.location.origin,
+          }
+        );
+
+      if (error) {
+        throw error;
+      }
+
+      setMensaje(
+        "Si existe una cuenta asociada a este correo, recibirás un enlace para restablecer tu contraseña."
+      );
+    } catch (e) {
+      setError(
+        traducirError(
+          e instanceof Error
+            ? e.message
+            : "No se pudo solicitar la recuperación."
+        )
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function guardarPassword(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+
+    if (ocupado) return;
+
+    setError("");
+    setMensaje("");
+
+    if (password.length < 8) {
+      setError(
+        "La contraseña debe tener al menos 8 caracteres."
+      );
+      return;
+    }
+
+    if (password !== confirmarPassword) {
+      setError(
+        "Las contraseñas no coinciden."
+      );
+      return;
+    }
+
+    setOcupado(true);
+
+    try {
+      const supabase = obtenerSupabase();
+
+      const { error } =
+        await supabase.auth.updateUser({
+          password,
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      setPassword("");
+      setConfirmarPassword("");
+
+      await supabase.auth.signOut();
+
+      setModo("login");
+      setEstado("sin-sesion");
+
+      setMensaje(
+        "Tu contraseña se ha actualizado. Ya puedes iniciar sesión."
+      );
+    } catch (e) {
+      setError(
+        traducirError(
+          e instanceof Error
+            ? e.message
+            : "No se pudo actualizar la contraseña."
+        )
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function cerrarSesion() {
+    setOcupado(true);
+    setError("");
+
+    try {
+      const supabase = obtenerSupabase();
+
+      const { error } =
+        await supabase.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
+
+      setUsuario(null);
+      setPermisos(null);
+      setEstado("sin-sesion");
+      setModo("login");
+      setPassword("");
+      setConfirmarPassword("");
+      setMensaje("");
+    } catch {
+      setError(
+        "No se pudo cerrar la sesión. Inténtalo de nuevo."
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const nombreUsuario =
+    usuario?.user_metadata?.nombre ||
+    usuario?.user_metadata?.full_name ||
+    usuario?.email ||
+    "Usuario";
+
+  if (
+    estado === "autorizado" &&
+    modo !== "nueva-password" &&
+    usuario &&
+    permisos
+  ) {
+    return (
+      <>
+        <div
+          style={{
+            background: azul,
+            color: "#ffffff",
+            borderBottom:
+              "1px solid " + dorado,
+            padding: "12px 20px",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 1200,
+              margin: "0 auto",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+              }}
+            >
+              {permisos.is_admin ? (
+                <ShieldCheck
+                  size={25}
+                  color="#e5c997"
+                />
+              ) : (
+                <UserRound
+                  size={25}
+                  color="#e5c997"
+                />
+              )}
+
+              <div
+                style={{
+                  overflowWrap: "anywhere",
+                }}
+              >
+                <strong>
+                  {nombreUsuario}
+                </strong>
+
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: "#e5c997",
+                    marginTop: 4,
+                  }}
+                >
+                  {permisos.is_admin
+                    ? "Administradora"
+                    : "Usuario autorizado"}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={cerrarSesion}
+              disabled={ocupado}
+              style={{
+                ...boton,
+                width: "auto",
+                padding: "9px 13px",
+                fontSize: 12,
+              }}
+            >
+              <LogOut size={16} />
+
+              Cerrar sesión
+            </button>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              style={{
+                color: "#ffb5b5",
+                textAlign: "center",
+              }}
+            >
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div key={usuario.id}>
+          {children}
+        </div>
+      </>
+    );
+  }
+
+  const tituloModo = {
+    login: "Bienvenida",
+    registro: "Solicitar acceso",
+    recuperar: "Recuperar contraseña",
+    "nueva-password": "Nueva contraseña",
+  };
+
+  const descripcionModo = {
+    login:
+      "Accede a tu espacio personal de estudio.",
+    registro:
+      "Crea tu cuenta y espera la autorización de la administradora.",
+    recuperar:
+      "Te enviaremos un enlace a tu correo electrónico.",
+    "nueva-password":
+      "Elige una nueva contraseña para tu cuenta.",
+  };
+
+  const estadosRestringidos = {
+    pendiente: {
+      icono: Clock,
+      titulo: "Solicitud pendiente",
+      descripcion:
+        "Tu cuenta está registrada. Debes esperar a que la administradora autorice tu acceso.",
+      color: dorado,
+    },
+    rechazado: {
+      icono: Ban,
+      titulo: "Solicitud no autorizada",
+      descripcion:
+        "Tu solicitud no ha sido aceptada. Contacta con la administradora si necesitas más información.",
+      color: rojo,
+    },
+    bloqueado: {
+      icono: Lock,
+      titulo: "Cuenta bloqueada",
+      descripcion:
+        "Tu acceso ha sido suspendido. Contacta con la administradora.",
+      color: rojo,
+    },
+    "sin-permiso": {
+      icono: ShieldCheck,
+      titulo: "Acceso restringido",
+      descripcion:
+        "Tu cuenta no tiene permiso para entrar en Melilla, calle a calle.",
+      color: dorado,
+    },
+  };
+
+  const estadoRestringido =
+    estado === "pendiente" ||
+    estado === "rechazado" ||
+    estado === "bloqueado" ||
+    estado === "sin-permiso"
+      ? estadosRestringidos[estado]
+      : null;
+
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        background:
+          "linear-gradient(145deg,#142b40,#203e58,#142b40)",
+        padding: "35px 18px",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 460,
+        }}
+      >
+        <header
+          style={{
+            textAlign: "center",
+            color: "#ffffff",
+            marginBottom: 28,
+          }}
+        >
+          <ShieldCheck
+            size={28}
+            color="#c6a46c"
+          />
+
+          <div
+            style={{
+              fontSize: 11,
+              letterSpacing: 3,
+              marginTop: 12,
+              color: "#e5c997",
+            }}
+          >
+            PREPARACIÓN POLICÍA LOCAL
+          </div>
+
+          <MapPinned
+            size={58}
+            color="#c6a46c"
+            style={{ marginTop: 22 }}
+          />
+
+          <h1
+            style={{
+              color: "#e5c997",
+              fontSize: 33,
+              marginBottom: 10,
+            }}
+          >
+            Melilla, calle a calle
+          </h1>
+
+          <p
+            style={{
+              color: "#ffffff",
+              fontSize: 15,
+            }}
+          >
+            Cada calle, un paso más hacia tu plaza.
+          </p>
+        </header>
+
+        <section
+          style={{
+            background: "#ffffff",
+            color: azul,
+            border:
+              "1px solid " + dorado,
+            borderRadius: 20,
+            padding: "28px 24px",
+            boxShadow:
+              "0 15px 40px rgba(0,0,0,0.2)",
+          }}
+        >
+          {estado === "cargando" ? (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "30px 0",
+              }}
+            >
+              <RefreshCw
+                size={40}
+                color={dorado}
+              />
+
+              <h2>Comprobando acceso</h2>
+
+              <p style={{ color: gris }}>
+                Verificando tu sesión y tus permisos...
+              </p>
+            </div>
+          ) : estado === "error" &&
+            modo !== "nueva-password" ? (
+            <div
+              style={{
+                textAlign: "center",
+              }}
+            >
+              <AlertCircle
+                size={45}
+                color={rojo}
+              />
+
+              <h2>Error de conexión</h2>
+
+              <p>{error}</p>
+
+              <button
+                style={boton}
+                onClick={() =>
+                  void comprobarAcceso()
+                }
+              >
+                <RefreshCw size={18} />
+                Volver a intentar
+              </button>
+
+              <button
+                style={{
+                  ...botonSecundario,
+                  marginTop: 12,
+                }}
+                onClick={cerrarSesion}
+              >
+                <LogOut size={18} />
+                Cerrar sesión
+              </button>
+            </div>
+          ) : estadoRestringido &&
+            modo !== "nueva-password" ? (
+            <div
+              style={{
+                textAlign: "center",
+              }}
+            >
+              <estadoRestringido.icono
+                size={55}
+                color={estadoRestringido.color}
+              />
+
+              <h2>
+                {estadoRestringido.titulo}
+              </h2>
+
+              <p
+                style={{
+                  color: gris,
+                  lineHeight: 1.7,
+                }}
+              >
+                {estadoRestringido.descripcion}
+              </p>
+
+              <div
+                style={{
+                  background: "#fcf7ed",
+                  border:
+                    "1px solid " + dorado,
+                  borderRadius: 12,
+                  padding: 15,
+                  margin: "20px 0",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                <UserRound
+                  size={25}
+                  color={dorado}
+                />
+
+                <p>
+                  <strong>
+                    {nombreUsuario}
+                  </strong>
+                </p>
+
+                <small>
+                  {usuario?.email}
+                </small>
+              </div>
+
+              {estado === "pendiente" && (
+                <p
+                  style={{
+                    fontSize: 13,
+                    color: gris,
+                  }}
+                >
+                  Comprobaremos automáticamente
+                  tu autorización cada 30 segundos.
+                </p>
+              )}
+
+              <button
+                style={boton}
+                onClick={() =>
+                  void comprobarAcceso()
+                }
+              >
+                <RefreshCw size={18} />
+
+                Comprobar autorización
+              </button>
+
+              <button
+                disabled={ocupado}
+                style={{
+                  ...botonSecundario,
+                  marginTop: 12,
+                }}
+                onClick={cerrarSesion}
+              >
+                <LogOut size={18} />
+
+                Cerrar sesión
+              </button>
+
+              {error && (
+                <p
+                  role="alert"
+                  style={{ color: rojo }}
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+              <div
+                style={{
+                  textAlign: "center",
+                  marginBottom: 25,
+                }}
+              >
+                {modo === "registro" ? (
+                  <UserRound
+                    size={38}
+                    color={dorado}
+                  />
+                ) : modo === "recuperar" ||
+                  modo === "nueva-password" ? (
+                  <KeyRound
+                    size={38}
+                    color={dorado}
+                  />
+                ) : (
+                  <Lock
+                    size={38}
+                    color={dorado}
+                  />
+                )}
+
+                <h2>
+                  {tituloModo[modo]}
+                </h2>
+
+                <p
+                  style={{
+                    color: gris,
+                    fontSize: 14,
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {descripcionModo[modo]}
+                </p>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  style={{
+                    background: "#fff1f1",
+                    color: rojo,
+                    border: "1px solid #e8b5b5",
+                    borderRadius: 10,
+                    padding: 13,
+                    fontSize: 13,
+                    marginBottom: 18,
+                  }}
+                >
+                  {error}
+                </div>
+              )}
+
+              {mensaje && (
+                <div
+                  role="status"
+                  style={{
+                    background: "#e5f5eb",
+                    color: verde,
+                    border: "1px solid #a9d8b7",
+                    borderRadius: 10,
+                    padding: 13,
+                    fontSize: 13,
+                    marginBottom: 18,
+                    lineHeight: 1.6,
+                  }}
+                >
+                  <CheckCircle2 size={20} />
+
+                  <p>{mensaje}</p>
+                </div>
+              )}
+
+              <form
+                onSubmit={
+                  modo === "registro"
+                    ? registrarse
+                    : modo === "recuperar"
+                    ? recuperarPassword
+                    : modo === "nueva-password"
+                    ? guardarPassword
+                    : iniciarSesion
+                }
+                style={{
+                  display: "grid",
+                  gap: 17,
+                }}
+              >
+                {modo === "registro" && (
+                  <label>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        marginBottom: 8,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 7,
+                      }}
+                    >
+                      <UserRound
+                        size={16}
+                        color={dorado}
+                      />
+
+                      Nombre completo
+                    </div>
+
+                    <input
+                      type="text"
+                      value={nombre}
+                      onChange={(e) =>
+                        setNombre(e.target.value)
+                      }
+                      placeholder="Tu nombre y apellidos"
+                      autoComplete="name"
+                      required
+                      maxLength={100}
+                      style={campo}
+                    />
+                  </label>
+                )}
+
+                {modo !== "nueva-password" && (
+                  <label>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        marginBottom: 8,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 7,
+                      }}
+                    >
+                      <Mail
+                        size={16}
+                        color={dorado}
+                      />
+
+                      Correo electrónico
+                    </div>
+
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) =>
+                        setEmail(e.target.value)
+                      }
+                      placeholder="Introduce tu correo"
+                      autoComplete="email"
+                      required
+                      style={campo}
+                    />
+                  </label>
+                )}
+
+                {modo !== "recuperar" && (
+                  <label>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        marginBottom: 8,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 7,
+                      }}
+                    >
+                      <Lock
+                        size={16}
+                        color={dorado}
+                      />
+
+                      {modo === "nueva-password"
+                        ? "Nueva contraseña"
+                        : "Contraseña"}
+                    </div>
+
+                    <div
+                      style={{
+                        position: "relative",
+                      }}
+                    >
+                      <input
+                        type={
+                          mostrarPassword
+                            ? "text"
+                            : "password"
+                        }
+                        value={password}
+                        onChange={(e) =>
+                          setPassword(
+                            e.target.value
+                          )
+                        }
+                        placeholder={
+                          modo === "login"
+                            ? "Introduce tu contraseña"
+                            : "Mínimo 8 caracteres"
+                        }
+                        autoComplete={
+                          modo === "login"
+                            ? "current-password"
+                            : "new-password"
+                        }
+                        required
+                        style={{
+                          ...campo,
+                          paddingRight: 48,
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        aria-label={
+                          mostrarPassword
+                            ? "Ocultar contraseña"
+                            : "Mostrar contraseña"
+                        }
+                        onClick={() =>
+                          setMostrarPassword(
+                            !mostrarPassword
+                          )
+                        }
+                        style={{
+                          position: "absolute",
+                          right: 12,
+                          top: "50%",
+                          transform:
+                            "translateY(-50%)",
+                          background:
+                            "transparent",
+                          border: 0,
+                          cursor: "pointer",
+                          color: gris,
+                          padding: 0,
+                        }}
+                      >
+                        {mostrarPassword ? (
+                          <EyeOff size={20} />
+                        ) : (
+                          <Eye size={20} />
+                        )}
+                      </button>
+                    </div>
+                  </label>
+                )}
+
+                {(modo === "registro" ||
+                  modo === "nueva-password") && (
+                  <label>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        marginBottom: 8,
+                      }}
+                    >
+                      Confirmar contraseña
+                    </div>
+
+                    <input
+                      type={
+                        mostrarPassword
+                          ? "text"
+                          : "password"
+                      }
+                      value={confirmarPassword}
+                      onChange={(e) =>
+                        setConfirmarPassword(
+                          e.target.value
+                        )
+                      }
+                      placeholder="Repite la contraseña"
+                      autoComplete="new-password"
+                      required
+                      style={campo}
+                    />
+                  </label>
+                )}
+
+                {modo === "registro" && (
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 10,
+                      fontSize: 12,
+                      lineHeight: 1.6,
+                      background: "#fcf7ed",
+                      padding: 12,
+                      borderRadius: 10,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={acepta}
+                      onChange={(e) =>
+                        setAcepta(
+                          e.target.checked
+                        )
+                      }
+                      required
+                      style={{
+                        accentColor: dorado,
+                        width: 18,
+                        height: 18,
+                        flexShrink: 0,
+                      }}
+                    />
+
+                    Entiendo que esta plataforma
+                    es privada y que mi acceso
+                    deberá ser autorizado por
+                    la administradora.
+                  </label>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={ocupado}
+                  style={{
+                    ...boton,
+                    opacity:
+                      ocupado ? 0.6 : 1,
+                  }}
+                >
+                  {ocupado ? (
+                    <>
+                      <RefreshCw size={18} />
+                      Procesando...
+                    </>
+                  ) : modo === "registro" ? (
+                    <>
+                      <UserRound size={18} />
+                      Solicitar acceso
+                    </>
+                  ) : modo === "recuperar" ? (
+                    <>
+                      <Mail size={18} />
+                      Enviar enlace
+                    </>
+                  ) : modo === "nueva-password" ? (
+                    <>
+                      <KeyRound size={18} />
+                      Guardar contraseña
+                    </>
+                  ) : (
+                    <>
+                      <Lock size={18} />
+                      Iniciar sesión
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {modo === "login" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      cambiarModo("recuperar")
+                    }
+                    style={{
+                      background:
+                        "transparent",
+                      border: 0,
+                      color: "#98753e",
+                      cursor: "pointer",
+                      width: "100%",
+                      marginTop: 18,
+                      fontSize: 13,
+                      textAlign: "center",
+                    }}
+                  >
+                    ¿Has olvidado tu contraseña?
+                  </button>
+
+                  <hr
+                    style={{
+                      border: 0,
+                      borderTop:
+                        "1px solid #e5e7eb",
+                      margin: "24px 0",
+                    }}
+                  />
+
+                  <p
+                    style={{
+                      textAlign: "center",
+                      color: gris,
+                      fontSize: 13,
+                    }}
+                  >
+                    ¿Todavía no tienes cuenta?
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      cambiarModo("registro")
+                    }
+                    style={botonSecundario}
+                  >
+                    <UserRound size={18} />
+
+                    Solicitar acceso
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      modo === "nueva-password"
+                    ) {
+                      void cerrarSesion();
+                    } else {
+                      cambiarModo("login");
+                    }
+                  }}
+                  style={{
+                    ...botonSecundario,
+                    marginTop: 20,
+                  }}
+                >
+                  <ArrowLeft size={18} />
+
+                  Volver al inicio de sesión
+                </button>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  gap: 7,
+                  fontSize: 11,
+                  color: gris,
+                  marginTop: 25,
+                  textAlign: "center",
+                }}
+              >
+                <ShieldCheck
+                  size={17}
+                  color={dorado}
+                />
+
+                Plataforma privada.
+                Acceso sujeto a autorización.
+              </div>
+            </>
+          )}
+        </section>
+
+        <footer
+          style={{
+            color: "#e5c997",
+            textAlign: "center",
+            marginTop: 28,
+          }}
+        >
+          <Heart
+            size={23}
+            color="#c6a46c"
+          />
+
+          <p style={{ fontSize: 13 }}>
+            Creado con amor para Lucía.
+          </p>
+
+          <p
+            style={{
+              fontFamily: "cursive",
+              fontSize: 24,
+              color: "#c6a46c",
+            }}
+          >
+            Carol Glez.
+          </p>
+
+          <small
+            style={{
+              fontSize: 11,
+              opacity: 0.8,
+            }}
+          >
+            Melilla, calle a calle · 2026
+          </small>
+        </footer>
+      </div>
+    </main>
+  );
+}
