@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -26,6 +27,14 @@ type Estado =
   | "guardando"
   | "error";
 
+type FilaProgreso = {
+  simulacros: any[];
+  calendario: any[];
+  repasos: Record<string, any>;
+  calles_excluidas: Record<string, string>;
+  updated_at: string;
+};
+
 type ContextoSincronizacion = {
   datos: DatosMelilla;
   estado: Estado;
@@ -51,12 +60,45 @@ function datosVacios(): DatosMelilla {
   };
 }
 
-function esObjeto(valor: unknown) {
+function esObjeto(
+  valor: unknown
+): valor is Record<string, any> {
   return (
     typeof valor === "object" &&
     valor !== null &&
     !Array.isArray(valor)
   );
+}
+
+function esFilaProgreso(
+  valor: unknown
+): valor is FilaProgreso {
+  return (
+    esObjeto(valor) &&
+    Array.isArray(valor.simulacros) &&
+    Array.isArray(valor.calendario) &&
+    esObjeto(valor.repasos) &&
+    esObjeto(valor.calles_excluidas) &&
+    Object.values(valor.calles_excluidas).every(
+      (fecha) => typeof fecha === "string"
+    ) &&
+    typeof valor.updated_at === "string" &&
+    Number.isFinite(Date.parse(valor.updated_at))
+  );
+}
+
+function obtenerVersion(valor: unknown): string {
+  if (
+    !esObjeto(valor) ||
+    typeof valor.updated_at !== "string" ||
+    !Number.isFinite(Date.parse(valor.updated_at))
+  ) {
+    throw new Error(
+      "No se ha podido confirmar la versión guardada."
+    );
+  }
+
+  return valor.updated_at;
 }
 
 function mensajeError(
@@ -249,41 +291,36 @@ export default function SincronizacionMelilla({
         return;
       }
 
-      const { data, error } = await supabase
+      const resultado = await supabase
         .from("progreso_callejero")
-        .select(
-          "simulacros,calendario,repasos," +
-          "calles_excluidas,updated_at"
-        )
+        .select("simulacros,calendario,repasos,calles_excluidas,updated_at")
         .eq("user_id", user.id)
         .maybeSingle();
 
       if (!sigueActivo()) return;
 
-      if (error) throw error;
+      if (resultado.error) {
+        throw resultado.error;
+      }
 
-      if (data) {
-        if (
-          !Array.isArray(data.simulacros) ||
-          !Array.isArray(data.calendario) ||
-          !esObjeto(data.repasos) ||
-          !esObjeto(data.calles_excluidas) ||
-          typeof data.updated_at !== "string"
-        ) {
+      const fila: unknown = resultado.data;
+
+      if (fila !== null) {
+        if (!esFilaProgreso(fila)) {
           throw new Error(
             "Los datos guardados tienen un formato inesperado. " +
             "No se modificarán."
           );
         }
 
-        versionRef.current = data.updated_at;
+        versionRef.current = fila.updated_at;
 
         actualizarDatos({
-          simulacros: data.simulacros,
-          calendario: data.calendario,
-          repasos: data.repasos,
-          excluidas: data.calles_excluidas,
-          revision: data.updated_at,
+          simulacros: fila.simulacros,
+          calendario: fila.calendario,
+          repasos: fila.repasos,
+          excluidas: fila.calles_excluidas,
+          revision: fila.updated_at,
         });
       } else {
         versionRef.current = null;
@@ -351,13 +388,13 @@ export default function SincronizacionMelilla({
         nuevosDatos.revision !==
         datosRef.current.revision
       ) {
+        necesitaRecargarRef.current = true;
+
         cambiarEstado(
           "error",
           "Los datos han cambiado desde que comenzaste esta operación. " +
           "Actualiza tu progreso antes de continuar."
         );
-
-        necesitaRecargarRef.current = true;
 
         return false;
       }
@@ -418,7 +455,9 @@ export default function SincronizacionMelilla({
 
         if (!sigueActivo()) return false;
 
-        if (errorAcceso) throw errorAcceso;
+        if (errorAcceso) {
+          throw errorAcceso;
+        }
 
         if (autorizado !== true) {
           limpiarSesion();
@@ -455,7 +494,7 @@ export default function SincronizacionMelilla({
         let nuevaVersion: string;
 
         if (versionAnterior === null) {
-          const { data, error } = await supabase
+          const resultado = await supabase
             .from("progreso_callejero")
             .insert({
               user_id: usuarioId,
@@ -466,26 +505,22 @@ export default function SincronizacionMelilla({
 
           if (!sigueActivo()) return false;
 
-          if (error) {
-            if (error.code === "23505") {
+          if (resultado.error) {
+            if (resultado.error.code === "23505") {
               throw new Error(
                 "Existe progreso guardado en otro dispositivo. " +
                 "Actualiza tus datos antes de continuar."
               );
             }
 
-            throw error;
+            throw resultado.error;
           }
 
-          if (!data?.updated_at) {
-            throw new Error(
-              "No se ha podido confirmar el guardado."
-            );
-          }
-
-          nuevaVersion = data.updated_at;
+          nuevaVersion = obtenerVersion(
+            resultado.data
+          );
         } else {
-          const { data, error } = await supabase
+          const resultado = await supabase
             .from("progreso_callejero")
             .update(contenido)
             .eq("user_id", usuarioId)
@@ -495,9 +530,11 @@ export default function SincronizacionMelilla({
 
           if (!sigueActivo()) return false;
 
-          if (error) throw error;
+          if (resultado.error) {
+            throw resultado.error;
+          }
 
-          if (!data?.updated_at) {
+          if (resultado.data === null) {
             throw new Error(
               "Tu progreso ha cambiado en otro dispositivo. " +
               "No se han sobrescrito los datos. " +
@@ -505,7 +542,9 @@ export default function SincronizacionMelilla({
             );
           }
 
-          nuevaVersion = data.updated_at;
+          nuevaVersion = obtenerVersion(
+            resultado.data
+          );
         }
 
         if (!sigueActivo()) return false;
@@ -625,6 +664,8 @@ export default function SincronizacionMelilla({
         return;
       }
 
+      necesitaRecargarRef.current = true;
+
       cambiarEstado(
         "error",
         "Conexión recuperada. Pulsa Actualizar progreso."
@@ -727,8 +768,8 @@ export default function SincronizacionMelilla({
             fontSize: 13,
           }}
         >
-          No se ha iniciado ningún cambio en
-          tus datos de estudio desde esta pantalla.
+          Comprueba tu conexión antes
+          de volver a intentarlo.
         </p>
 
         <button
