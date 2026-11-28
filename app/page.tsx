@@ -8,6 +8,8 @@ import AccesoPrivado, {
   obtenerSupabase,
 } from "./AccesoPrivado";
 
+import SincronizacionMelilla from "./SincronizacionMelilla";
+
 import {
   Map,
   MapPinned,
@@ -380,7 +382,7 @@ function Plataforma() {
   function volverInicio() {
     if (section === "examen") {
       const confirmar = window.confirm(
-        "¿Quieres volver al inicio? Si tienes un examen en curso, perderás las respuestas que todavía no hayas entregado."
+        "¿Quieres volver al inicio? Si tienes un examen en curso o un resultado pendiente de guardar, podrías perderlo."
       );
 
       if (!confirmar) return;
@@ -787,7 +789,9 @@ function Plataforma() {
 export default function Home() {
   return (
     <AccesoPrivado>
-      <Plataforma />
+      <SincronizacionMelilla>
+        <Plataforma />
+      </SincronizacionMelilla>
     </AccesoPrivado>
   );
 }
