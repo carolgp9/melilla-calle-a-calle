@@ -2,13 +2,13 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+
 import dynamic from "next/dynamic";
+import { contarCallesDistrito, obtenerCallesDistrito } from "./callesDistritos";
+const MapaDistrito = dynamic(() => import("./MapaDistrito"), {ssr:false});
+const PracticaDistrito = dynamic(() => import("./PracticaDistrito"), {ssr:false});
 
 import { obtenerSupabase } from "./AccesoPrivado";
-import {
-  distritoDisponible,
-  contarCallesDistrito,
-} from "./callesDistritos";
 
 import {
   Map,
@@ -30,23 +30,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-const MapaDistrito = dynamic(
-  () => import("./MapaDistrito"),
-  {
-    ssr: false,
-    loading: () => (
-      <p>Cargando mapa interactivo...</p>
-    ),
-  }
-);
-
 const azul = "#142b40";
 const dorado = "#b4955d";
 const doradoClaro = "#e5c997";
 
 const BUCKET = "planos-melilla";
+
 const ARCHIVO =
-  "Callejero_Melilla_Academia_completo.pdf";
+  "Callejero_Melilla_Academia_v2.pdf";
 
 type Barrio = {
   id: string;
@@ -59,17 +50,13 @@ type Distrito = {
   barrios: Barrio[];
 };
 
-type Actividad =
-  | "plano"
-  | "mapa"
-  | "listado"
-  | "practicar"
-  | "simulacro";
-
 const distritos: Distrito[] = [
   {
     id: 1,
     barrios: [
+      {
+        id: "1.1", nombre: "Medina Sidonia", pagina: 0,
+      },
       {
         id: "1.2",
         nombre: "General Larrea",
@@ -149,6 +136,9 @@ const distritos: Distrito[] = [
         id: "5.3",
         nombre: "Batería Jota",
         pagina: 12,
+      },
+      {
+        id: "5.4", nombre: "Hernán Cortés y Las Palmeras", pagina: 26,
       },
       {
         id: "5.5",
@@ -265,8 +255,7 @@ const tarjeta = {
   border: "1px solid #e3d8c4",
   borderRadius: 16,
   padding: 22,
-  boxShadow:
-    "0 5px 18px rgba(20,43,64,0.06)",
+  boxShadow: "0 5px 18px rgba(20,43,64,0.06)",
 } as const;
 
 function normalizar(texto: string) {
@@ -285,10 +274,17 @@ function VisorPlano({
   cerrar: () => void;
 }) {
   const [url, setUrl] = useState("");
-  const [cargando, setCargando] = useState(true);
+
+  const [cargando, setCargando] =
+    useState(true);
+
   const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  const [ampliado, setAmpliado] = useState(false);
+
+  const [revision, setRevision] =
+    useState(0);
+
+  const [ampliado, setAmpliado] =
+    useState(false);
 
   const contenedor =
     useRef<HTMLDivElement>(null);
@@ -339,7 +335,10 @@ function VisorPlano({
           error: errorArchivo,
         } = await supabase.storage
           .from(BUCKET)
-          .createSignedUrl(ARCHIVO, 600);
+          .createSignedUrl(
+            ARCHIVO,
+            600
+          );
 
         if (
           errorArchivo ||
@@ -354,9 +353,9 @@ function VisorPlano({
 
         setUrl(
           data.signedUrl +
-            "#page=" +
-            barrio.pagina +
-            "&view=FitH"
+          "#page=" +
+          barrio.pagina +
+          "&view=FitH"
         );
       } catch (e) {
         if (!activo) return;
@@ -381,7 +380,9 @@ function VisorPlano({
   }, [barrio.pagina, revision]);
 
   useEffect(() => {
-    contenedor.current?.scrollIntoView({
+    const elemento = contenedor.current;
+
+    elemento?.scrollIntoView({
       behavior: "smooth",
       block: "start",
     });
@@ -393,7 +394,8 @@ function VisorPlano({
     const anterior =
       document.body.style.overflow;
 
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow =
+      "hidden";
 
     function alPulsar(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -480,7 +482,7 @@ function VisorPlano({
 
           <small>
             Página {barrio.pagina} de{" "}
-            {totalBarrios}
+            {26}
           </small>
         </div>
 
@@ -600,7 +602,9 @@ function VisorPlano({
           <iframe
             key={url}
             src={url}
-            title={"Plano de " + barrio.nombre}
+            title={
+              "Plano de " + barrio.nombre
+            }
             referrerPolicy="no-referrer"
             style={{
               width: "100%",
@@ -642,6 +646,7 @@ function VisorPlano({
             }}
           >
             <ShieldCheck size={18} />
+
             Documento privado · Acceso
             temporal autorizado
           </div>
@@ -661,21 +666,8 @@ export default function DistritosMelilla() {
   const [busqueda, setBusqueda] =
     useState("");
 
-  const [actividadActual, setActividadActual] =
-    useState<Actividad | null>(null);
-
-  const zonaDisponible = barrio
-    ? distritoDisponible(barrio.id)
-    : false;
-
-  const totalCalles = barrio
-    ? contarCallesDistrito(barrio.id)
-    : 0;
-
-  const zonasClasificadas =
-    todosBarrios.filter((item) =>
-      distritoDisponible(item.barrio.id)
-    ).length;
+  const [mostrarPlano, setMostrarPlano] = useState(false);
+  const [actividadMapa,setActividadMapa] = useState<"mapa"|"listado"|"practicar"|null>(null);
 
   function subirArriba() {
     window.scrollTo({
@@ -688,7 +680,8 @@ export default function DistritosMelilla() {
     setDistrito(item);
     setBarrio(null);
     setBusqueda("");
-    setActividadActual(null);
+    setMostrarPlano(false);
+    setActividadMapa(null);
     subirArriba();
   }
 
@@ -699,18 +692,17 @@ export default function DistritosMelilla() {
     setDistrito(grupo);
     setBarrio(item);
     setBusqueda("");
-    setActividadActual(null);
-    subirArriba();
-  }
-
-  function cerrarActividad() {
-    setActividadActual(null);
+    setMostrarPlano(false);
+    setActividadMapa(null);
     subirArriba();
   }
 
   function volver() {
-    if (actividadActual) {
-      setActividadActual(null);
+    if (actividadMapa) {
+      if (actividadMapa === "practicar" && !window.confirm("¿Salir de la práctica?")) return;
+      setActividadMapa(null);
+    } else if (mostrarPlano) {
+      setMostrarPlano(false);
     } else if (barrio) {
       setBarrio(null);
     } else {
@@ -725,58 +717,53 @@ export default function DistritosMelilla() {
     todosBarrios.filter((item) =>
       normalizar(
         item.barrio.id +
-          " " +
-          item.barrio.nombre +
-          " distrito " +
-          item.distrito.id
+        " " +
+        item.barrio.nombre +
+        " distrito " +
+        item.distrito.id
       ).includes(normalizar(busqueda))
     );
 
   const actividades = [
     {
-      id: "plano" as const,
+      id: "plano",
       titulo: "Plano de la academia",
       descripcion:
         "Consulta el plano de esta zona, amplíalo y estudia los nombres de sus calles.",
       icono: FileText,
-      activo: true,
-      textoBoton: "Ver plano",
+      activo: !!barrio?.pagina,
     },
     {
-      id: "mapa" as const,
+      id: "mapa",
       titulo: "Explorar el barrio",
       descripcion:
-        "Recorre sus calles en el mapa real interactivo y aprende a localizarlas.",
+        "Recorre sus calles en el mapa real interactivo.",
       icono: Map,
-      activo: zonaDisponible,
-      textoBoton: "Explorar mapa",
+      activo: !!barrio && obtenerCallesDistrito(barrio.id).some(c=>c.nombresMapa.length>0),
     },
     {
-      id: "listado" as const,
+      id: "listado",
       titulo: "Listado de calles",
       descripcion:
-        "Consulta los nombres completos, busca una calle y localízala en el mapa.",
+        "Estudia los nombres de las calles de esta zona.",
       icono: BookOpen,
-      activo: zonaDisponible,
-      textoBoton: "Ver calles",
+      activo: !!barrio && contarCallesDistrito(barrio.id)>0,
     },
     {
-      id: "practicar" as const,
+      id: "practicar",
       titulo: "Practicar calles",
       descripcion:
         "Identifica las calles señaladas en el mapa.",
       icono: GraduationCap,
-      activo: false,
-      textoBoton: "Comenzar práctica",
+      activo: !!barrio && obtenerCallesDistrito(barrio.id).some(c=>c.nombresMapa.length>0),
     },
     {
-      id: "simulacro" as const,
+      id: "simulacro",
       titulo: "Simulacro del barrio",
       descripcion:
         "Pon a prueba tus conocimientos de esta zona.",
       icono: ClipboardCheck,
       activo: false,
-      textoBoton: "Comenzar simulacro",
     },
   ];
 
@@ -807,14 +794,14 @@ export default function DistritosMelilla() {
         .distritos-melilla .rejilla-distritos {
           display: grid;
           grid-template-columns:
-            repeat(auto-fit,minmax(240px,1fr));
+            repeat(auto-fit, minmax(240px, 1fr));
           gap: 18px;
         }
 
         .distritos-melilla .rejilla-barrios {
           display: grid;
           grid-template-columns:
-            repeat(auto-fit,minmax(240px,1fr));
+            repeat(auto-fit, minmax(240px, 1fr));
           gap: 15px;
         }
 
@@ -888,39 +875,45 @@ export default function DistritosMelilla() {
           style={{
             display: "flex",
             justifyContent: "center",
-            flexWrap: "wrap",
-            gap: 25,
+            gap: 35,
             marginTop: 18,
           }}
         >
-          {[
-            {
-              valor: distritos.length,
-              titulo: "Distritos",
-            },
-            {
-              valor: totalBarrios,
-              titulo: "Planos disponibles",
-            },
-            {
-              valor: zonasClasificadas,
-              titulo: "Zonas con calles",
-            },
-          ].map((item) => (
-            <div key={item.titulo}>
-              <div
-                style={{
-                  fontSize: 30,
-                  fontWeight: 800,
-                  color: doradoClaro,
-                }}
-              >
-                {item.valor}
-              </div>
-
-              <small>{item.titulo}</small>
+          <div>
+            <div
+              style={{
+                fontSize: 30,
+                fontWeight: 800,
+                color: doradoClaro,
+              }}
+            >
+              {distritos.length}
             </div>
-          ))}
+
+            <small>Distritos</small>
+          </div>
+
+          <div
+            style={{
+              width: 1,
+              background: dorado,
+              opacity: 0.6,
+            }}
+          />
+
+          <div>
+            <div
+              style={{
+                fontSize: 30,
+                fontWeight: 800,
+                color: doradoClaro,
+              }}
+            >
+              {totalBarrios}
+            </div>
+
+            <small>Planos disponibles</small>
+          </div>
         </div>
       </div>
 
@@ -939,7 +932,7 @@ export default function DistritosMelilla() {
           >
             <ArrowLeft size={18} />
 
-            {actividadActual
+            {(mostrarPlano || actividadMapa)
               ? "Volver al barrio"
               : barrio
               ? "Volver al distrito"
@@ -999,7 +992,9 @@ export default function DistritosMelilla() {
 
             {busqueda && (
               <button
-                onClick={() => setBusqueda("")}
+                onClick={() =>
+                  setBusqueda("")
+                }
                 style={{
                   ...boton,
                   padding: "7px 10px",
@@ -1064,7 +1059,9 @@ export default function DistritosMelilla() {
                         {resultado.barrio.nombre}
                       </h3>
 
-                      <span>Ver zona →</span>
+                      <span>
+                        Ver zona →
+                      </span>
                     </button>
                   )
                 )}
@@ -1105,7 +1102,8 @@ export default function DistritosMelilla() {
                     <div
                       style={{
                         display: "flex",
-                        justifyContent: "space-between",
+                        justifyContent:
+                          "space-between",
                         alignItems: "center",
                       }}
                     >
@@ -1164,36 +1162,39 @@ export default function DistritosMelilla() {
                         flex: 1,
                       }}
                     >
-                      {item.barrios.map((zona) => (
-                        <div
-                          key={zona.id}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 7,
-                            color: "#526477",
-                            fontSize: 13,
-                            lineHeight: 1.5,
-                          }}
-                        >
-                          <MapPin
-                            size={14}
-                            color={dorado}
+                      {item.barrios.map(
+                        (zona) => (
+                          <div
+                            key={zona.id}
                             style={{
-                              flexShrink: 0,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 7,
+                              color: "#526477",
+                              fontSize: 13,
+                              lineHeight: 1.5,
                             }}
-                          />
+                          >
+                            <MapPin
+                              size={14}
+                              color={dorado}
+                              style={{
+                                flexShrink: 0,
+                              }}
+                            />
 
-                          {zona.nombre}
-                        </div>
-                      ))}
+                            {zona.nombre}
+                          </div>
+                        )
+                      )}
                     </div>
 
                     <div
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        justifyContent: "space-between",
+                        justifyContent:
+                          "space-between",
                         background: "#f4efe5",
                         borderRadius: 9,
                         padding: 12,
@@ -1255,7 +1256,8 @@ export default function DistritosMelilla() {
                 <div
                   style={{
                     display: "flex",
-                    justifyContent: "space-between",
+                    justifyContent:
+                      "space-between",
                     alignItems: "center",
                   }}
                 >
@@ -1295,24 +1297,9 @@ export default function DistritosMelilla() {
                   }}
                 >
                   <FileText size={15} />
+
                   Plano disponible
                 </small>
-
-                {distritoDisponible(item.id) && (
-                  <small
-                    style={{
-                      color: "#39734c",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <Map size={15} />
-
-                    {contarCallesDistrito(item.id)}{" "}
-                    calles registradas
-                  </small>
-                )}
 
                 <div
                   style={{
@@ -1324,6 +1311,7 @@ export default function DistritosMelilla() {
                   }}
                 >
                   Entrar en la zona
+
                   <ChevronRight size={18} />
                 </div>
               </button>
@@ -1373,28 +1361,17 @@ export default function DistritosMelilla() {
             </p>
           </div>
 
-          {actividadActual === "plano" ? (
+          {actividadMapa === "practicar" ? (
+            <PracticaDistrito key={barrio.id} barrioId={barrio.id} nombreBarrio={barrio.nombre} modo="practicar" cerrar={()=>setActividadMapa(null)} />
+          ) : actividadMapa ? (
+            <MapaDistrito key={barrio.id+actividadMapa} barrioId={barrio.id} nombreBarrio={barrio.nombre} modo={actividadMapa} cerrar={()=>setActividadMapa(null)} />
+          ) : mostrarPlano ? (
             <VisorPlano
               key={barrio.id}
               barrio={barrio}
-              cerrar={cerrarActividad}
-            />
-          ) : actividadActual === "mapa" ||
-            actividadActual === "listado" ? (
-            <MapaDistrito
-              key={
-                barrio.id +
-                "-" +
-                actividadActual
+              cerrar={() =>
+                setMostrarPlano(false)
               }
-              barrioId={barrio.id}
-              nombreBarrio={barrio.nombre}
-              modo={
-                actividadActual === "listado"
-                  ? "listado"
-                  : "mapa"
-              }
-              cerrar={cerrarActividad}
             />
           ) : (
             <>
@@ -1407,165 +1384,158 @@ export default function DistritosMelilla() {
                 }}
               >
                 <strong>
-                  {zonaDisponible
-                    ? "Tu zona de estudio ya está en marcha."
-                    : "Tu plano ya está disponible."}
+                  Material de estudio disponible.
                 </strong>
 
-                {zonaDisponible ? (
-                  <p>
-                    Consulta el plano de tu academia,
-                    explora el mapa real y estudia
-                    las {totalCalles} calles y plazas
-                    registradas inicialmente.
-                    La clasificación está pendiente
-                    de revisión definitiva.
-                  </p>
-                ) : (
-                  <p>
-                    Consulta el material de tu
-                    academia y familiarízate con
-                    las calles del barrio.
-                    El mapa y el listado se activarán
-                    cuando incorporemos sus calles.
-                  </p>
-                )}
+                <p>
+                  Consulta el material de tu
+                  academia y familiarízate con
+                  las calles del barrio.
+                  Los nombres y las coincidencias cartográficas son provisionales. Los simulacros se habilitarán tras su revisión.
+                </p>
               </div>
 
               <div className="rejilla-barrios">
-                {actividades.map((actividad) => {
-                  const Icono = actividad.icono;
+                {actividades.map(
+                  (actividad) => {
+                    const Icono =
+                      actividad.icono;
 
-                  return (
-                    <div
-                      key={actividad.id}
-                      className={
-                        actividad.activo
-                          ? "tarjeta-distrito"
-                          : undefined
-                      }
-                      style={{
-                        ...tarjeta,
-                        display: "grid",
-                        gap: 12,
-                        borderColor:
-                          actividad.activo
-                            ? dorado
-                            : "#e3d8c4",
-                        background:
-                          actividad.activo
-                            ? "#fffcf5"
-                            : "#ffffff",
-                      }}
-                    >
+                    return (
                       <div
+                        key={actividad.id}
+                        className={
+                          actividad.activo
+                            ? "tarjeta-distrito"
+                            : undefined
+                        }
                         style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
+                          ...tarjeta,
+                          display: "grid",
+                          gap: 12,
+                          borderColor:
+                            actividad.activo
+                              ? dorado
+                              : "#e3d8c4",
+                          background:
+                            actividad.activo
+                              ? "#fffcf5"
+                              : "#ffffff",
                         }}
                       >
                         <div
                           style={{
-                            background: azul,
-                            color: doradoClaro,
-                            borderRadius: 12,
-                            width: 48,
-                            height: 48,
                             display: "flex",
+                            justifyContent:
+                              "space-between",
                             alignItems: "center",
-                            justifyContent: "center",
                           }}
                         >
-                          <Icono size={25} />
-                        </div>
-
-                        {actividad.activo ? (
-                          <span
+                          <div
                             style={{
-                              background: "#e8f4eb",
-                              color: "#39734c",
-                              borderRadius: 20,
-                              padding: "6px 10px",
-                              fontSize: 10,
-                              fontWeight: 800,
+                              background: azul,
+                              color: doradoClaro,
+                              borderRadius: 12,
+                              width: 48,
+                              height: 48,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
                             }}
                           >
-                            DISPONIBLE
-                          </span>
-                        ) : (
-                          <Lock
-                            size={17}
-                            color="#a0a9b2"
-                          />
-                        )}
+                            <Icono size={25} />
+                          </div>
+
+                          {actividad.activo ? (
+                            <span
+                              style={{
+                                background: "#e8f4eb",
+                                color: "#39734c",
+                                borderRadius: 20,
+                                padding: "6px 10px",
+                                fontSize: 10,
+                                fontWeight: 800,
+                              }}
+                            >
+                              DISPONIBLE
+                            </span>
+                          ) : (
+                            <Lock
+                              size={17}
+                              color="#a0a9b2"
+                            />
+                          )}
+                        </div>
+
+                        <h3
+                          style={{
+                            color: azul,
+                            margin: 0,
+                          }}
+                        >
+                          {actividad.titulo}
+                        </h3>
+
+                        <p
+                          style={{
+                            color: "#718096",
+                            fontSize: 14,
+                            lineHeight: 1.6,
+                          }}
+                        >
+                          {actividad.descripcion}
+                        </p>
+
+                        <button
+                          disabled={
+                            !actividad.activo
+                          }
+                          onClick={() => {
+                            if (
+                              actividad.id ===
+                              "plano"
+                            ) {
+                              setMostrarPlano(true);
+                            } else if (actividad.id === "mapa" || actividad.id === "listado" || actividad.id === "practicar") {
+                              setActividadMapa(actividad.id);
+                            }
+                          }}
+                          style={{
+                            ...boton,
+                            background:
+                              actividad.activo
+                                ? azul
+                                : "#f0f1f3",
+                            color:
+                              actividad.activo
+                                ? "#ffffff"
+                                : "#718096",
+                            border:
+                              actividad.activo
+                                ? "1px solid " + dorado
+                                : "1px solid #e1e4e8",
+                            cursor:
+                              actividad.activo
+                                ? "pointer"
+                                : "not-allowed",
+                          }}
+                        >
+                          {actividad.activo ? (
+                            <>
+                              <FileText size={17} />
+                              Ver plano
+                            </>
+                          ) : (
+                            <>
+                              <Lock size={15} />
+                              Próximamente
+                            </>
+                          )}
+                        </button>
                       </div>
-
-                      <h3
-                        style={{
-                          color: azul,
-                          margin: 0,
-                        }}
-                      >
-                        {actividad.titulo}
-                      </h3>
-
-                      <p
-                        style={{
-                          color: "#718096",
-                          fontSize: 14,
-                          lineHeight: 1.6,
-                        }}
-                      >
-                        {actividad.descripcion}
-                      </p>
-
-                      <button
-                        disabled={!actividad.activo}
-                        onClick={() => {
-                          if (!actividad.activo) return;
-
-                          setActividadActual(
-                            actividad.id
-                          );
-
-                          subirArriba();
-                        }}
-                        style={{
-                          ...boton,
-                          background:
-                            actividad.activo
-                              ? azul
-                              : "#f0f1f3",
-                          color:
-                            actividad.activo
-                              ? "#ffffff"
-                              : "#718096",
-                          border:
-                            actividad.activo
-                              ? "1px solid " + dorado
-                              : "1px solid #e1e4e8",
-                          cursor:
-                            actividad.activo
-                              ? "pointer"
-                              : "not-allowed",
-                        }}
-                      >
-                        {actividad.activo ? (
-                          <>
-                            <Icono size={17} />
-                            {actividad.textoBoton}
-                          </>
-                        ) : (
-                          <>
-                            <Lock size={15} />
-                            Próximamente
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
+                    );
+                  }
+                )}
               </div>
             </>
           )}
