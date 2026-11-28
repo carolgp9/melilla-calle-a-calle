@@ -4,6 +4,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -18,6 +19,7 @@ import {
 import "leaflet/dist/leaflet.css";
 
 import MapaBase from "./MapaBase";
+import { useSincronizacionMelilla } from "./SincronizacionMelilla";
 
 import { cargarCalles } from "./calles";
 
@@ -57,6 +59,7 @@ type Coordenada = [number, number];
 type Calle = {
   nombre: string;
   trazados: Coordenada[][];
+  nombreMapa?: string;
 };
 
 type Props = {
@@ -236,6 +239,11 @@ export default function PracticaDistrito({
   const esSimulacro =
     modo === "simulacro";
 
+  const { datos, estado, guardar } = useSincronizacionMelilla();
+  const [guardado, setGuardado] = useState<"pendiente" | "guardando" | "guardado" | "error">("pendiente");
+  const bloqueo = useRef(false);
+  const registro = useRef<any>(null);
+
   const [calles, setCalles] =
     useState<Calle[]>([]);
 
@@ -342,6 +350,7 @@ export default function PracticaDistrito({
 
               return {
                 nombre: calle.nombre,
+                nombreMapa: callejero.find(item => nombres.has(normalizar(item.nombre)) && item.trazados.some(t => t.length >= 2))?.nombre,
                 trazados,
               };
             })
@@ -514,6 +523,45 @@ export default function PracticaDistrito({
         !!respuestas[posicion]?.trim()
     ).length;
 
+  async function guardarResultado() {
+    if (!esSimulacro || fase !== "resultado" || bloqueo.current || !preguntas.length) return;
+    if (!registro.current) {
+      registro.current = {
+        id: String(inicio), fecha: new Date().toISOString(),
+        total: preguntas.length, aciertos, fallos, blancas, nota,
+        tiempoEmpleado: duracion, barrioId, nombreBarrio,
+        preguntas: resultados.map(item => ({
+          calle: item.calle.nombreMapa || item.calle.nombre,
+          nombreAcademia: item.calle.nombre,
+          respuesta: item.respuesta, correcta: item.correcta,
+        })),
+      };
+    }
+    if (datos.simulacros.some(item => item.id === registro.current.id)) {
+      setGuardado("guardado"); return;
+    }
+    if (estado !== "sincronizado") { setGuardado("error"); return; }
+    bloqueo.current = true;
+    setGuardado("guardando");
+    try {
+      const ok = await guardar({ ...datos, simulacros: [...datos.simulacros, registro.current] });
+      setGuardado(ok ? "guardado" : "error");
+    } catch { setGuardado("error"); }
+    finally { bloqueo.current = false; }
+  }
+
+  useEffect(() => {
+    if (esSimulacro && fase === "resultado" && guardado === "pendiente") void guardarResultado();
+  }, [fase, esSimulacro, guardado]);
+
+  const pendienteGuardar = esSimulacro && fase === "resultado" && guardado !== "guardado";
+  useEffect(() => {
+    if (!pendienteGuardar) return;
+    const aviso = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", aviso);
+    return () => window.removeEventListener("beforeunload", aviso);
+  }, [pendienteGuardar]);
+
   function comenzar(
     seleccion?: Calle[]
   ) {
@@ -527,6 +575,8 @@ export default function PracticaDistrito({
     if (!lista.length) return;
 
     const ahora = Date.now();
+    registro.current = null;
+    setGuardado("pendiente");
 
     setPreguntas(lista);
     setIndice(0);
@@ -679,6 +729,7 @@ export default function PracticaDistrito({
   }
 
   function volver() {
+    if (pendienteGuardar && !window.confirm("El resultado aún no está guardado. ¿Salir igualmente?")) return;
     if (
       fase === "jugando" &&
       !window.confirm(
@@ -1663,27 +1714,21 @@ export default function PracticaDistrito({
             }}
           >
             <strong>
-              Resultado de entrenamiento
+              {esSimulacro ? "Guardado del simulacro" : "Resultado de entrenamiento"}
             </strong>
 
             <p>
-              Esta sesión todavía no se
-              incorpora al historial general
-              ni al calendario.
-              La nota se calcula sin
-              penalización por errores.
+              {esSimulacro ? (guardado === "guardado" ? "Resultado guardado en la nube." : guardado === "guardando" ? "Guardando resultado..." : "Resultado pendiente de guardar. Si hay un error, pulsa Actualizar progreso arriba y vuelve a intentar.") : "La práctica no se incorpora al historial general."} La nota se calcula sin penalización por errores.
             </p>
           </div>
 
+          {pendienteGuardar && <button style={boton} disabled={estado !== "sincronizado" || guardado === "guardando"} onClick={() => void guardarResultado()}>Volver a guardar</button>}
           <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 12,
-            }}
+            style={{ display: "flex", flexWrap: "wrap", gap: 12 }}
           >
             {fallos + blancas > 0 && (
               <button
+                disabled={pendienteGuardar}
                 onClick={repetirFalladas}
                 style={boton}
               >
@@ -1693,6 +1738,7 @@ export default function PracticaDistrito({
             )}
 
             <button
+              disabled={pendienteGuardar}
               onClick={() =>
                 setFase("configuracion")
               }
