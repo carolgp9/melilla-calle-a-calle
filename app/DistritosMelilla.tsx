@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-
 import { obtenerSupabase } from "./AccesoPrivado";
 import {
   contarCallesDistrito,
@@ -11,23 +10,11 @@ import {
 } from "./callesDistritos";
 
 import {
-  Map,
-  MapPin,
-  Layers,
-  ChevronRight,
-  ArrowLeft,
-  BookOpen,
-  ClipboardCheck,
-  FileText,
-  Search,
-  Heart,
-  GraduationCap,
-  Lock,
-  Maximize,
-  ExternalLink,
-  RefreshCw,
-  X,
-  ShieldCheck,
+  Map, MapPin, Layers, ChevronRight,
+  ArrowLeft, BookOpen, ClipboardCheck,
+  FileText, Search, Heart, GraduationCap,
+  Lock, Maximize, ExternalLink, RefreshCw,
+  X, ShieldCheck,
 } from "lucide-react";
 
 const MapaDistrito = dynamic(
@@ -43,7 +30,6 @@ const PracticaDistrito = dynamic(
 const azul = "#142b40";
 const dorado = "#b4955d";
 const doradoClaro = "#e5c997";
-
 const BUCKET = "planos-melilla";
 
 type Barrio = {
@@ -68,171 +54,67 @@ const distritos: Distrito[] = [
   {
     id: 1,
     barrios: [
-      {
-        id: "1.1",
-        nombre: "Medina Sidonia",
-        pagina: 0,
-      },
-      {
-        id: "1.2",
-        nombre: "General Larrea",
-        pagina: 1,
-      },
-      {
-        id: "1.3",
-        nombre: "Ataque Seco",
-        pagina: 2,
-      },
+      { id: "1.1", nombre: "Medina Sidonia", pagina: 0 },
+      { id: "1.2", nombre: "General Larrea", pagina: 1 },
+      { id: "1.3", nombre: "Ataque Seco", pagina: 2 },
     ],
   },
   {
     id: 2,
     barrios: [
-      {
-        id: "2.1",
-        nombre: "Héroes de España",
-        pagina: 3,
-      },
-      {
-        id: "2.2",
-        nombre: "General Gómez Jordana",
-        pagina: 4,
-      },
-      {
-        id: "2.3",
-        nombre: "Príncipe de Asturias",
-        pagina: 5,
-      },
+      { id: "2.1", nombre: "Héroes de España", pagina: 3 },
+      { id: "2.2", nombre: "General Gómez Jordana", pagina: 4 },
+      { id: "2.3", nombre: "Príncipe de Asturias", pagina: 5 },
     ],
   },
   {
     id: 3,
     barrios: [
-      {
-        id: "3",
-        nombre: "Barrio del Carmen",
-        pagina: 6,
-      },
+      { id: "3", nombre: "Barrio del Carmen", pagina: 6 },
     ],
   },
   {
     id: 4,
     barrios: [
-      {
-        id: "4.1",
-        nombre: "Monte María Cristina",
-        pagina: 7,
-      },
-      {
-        id: "4.2",
-        nombre: "Polígono Residencial La Paz",
-        pagina: 8,
-      },
-      {
-        id: "4.3",
-        nombre: "Barrio Hebreo y Tiro Nacional",
-        pagina: 9,
-      },
+      { id: "4.1", nombre: "Monte María Cristina", pagina: 7 },
+      { id: "4.2", nombre: "Polígono Residencial La Paz", pagina: 8 },
+      { id: "4.3", nombre: "Barrio Hebreo y Tiro Nacional", pagina: 9 },
     ],
   },
   {
     id: 5,
     barrios: [
-      {
-        id: "5.1",
-        nombre: "Barrio de Colón",
-        pagina: 10,
-      },
-      {
-        id: "5.2",
-        nombre: "Barrio de Cabrerizas",
-        pagina: 11,
-      },
-      {
-        id: "5.3",
-        nombre: "Batería Jota",
-        pagina: 12,
-      },
-      {
-        id: "5.4",
-        nombre: "Hernán Cortés y Las Palmeras",
-        pagina: 26,
-      },
-      {
-        id: "5.5",
-        nombre: "Los Pinares, Reina Regente y La Cañada",
-        pagina: 13,
-      },
+      { id: "5.1", nombre: "Barrio de Colón", pagina: 10 },
+      { id: "5.2", nombre: "Barrio de Cabrerizas", pagina: 11 },
+      { id: "5.3", nombre: "Batería Jota", pagina: 12 },
+      { id: "5.4", nombre: "Hernán Cortés y Las Palmeras", pagina: 26 },
+      { id: "5.5", nombre: "Los Pinares, Reina Regente y La Cañada", pagina: 13 },
     ],
   },
   {
     id: 6,
     barrios: [
-      {
-        id: "6.1",
-        nombre: "Concepción Arenal",
-        pagina: 14,
-      },
-      {
-        id: "6.2",
-        nombre: "Isaac Peral",
-        pagina: 15,
-      },
+      { id: "6.1", nombre: "Concepción Arenal", pagina: 14 },
+      { id: "6.2", nombre: "Isaac Peral", pagina: 15 },
     ],
   },
   {
     id: 7,
     barrios: [
-      {
-        id: "7.1",
-        nombre: "Barrio del Real",
-        pagina: 16,
-      },
-      {
-        id: "7.2",
-        nombre: "Polígono del SEPES",
-        pagina: 17,
-      },
+      { id: "7.1", nombre: "Barrio del Real", pagina: 16 },
+      { id: "7.2", nombre: "Polígono del SEPES", pagina: 17 },
     ],
   },
   {
     id: 8,
     barrios: [
-      {
-        id: "8.1",
-        nombre: "General Sanjurjo y Minas del Rif",
-        pagina: 18,
-      },
-      {
-        id: "8.2",
-        nombre: "Barrio del Industrial",
-        pagina: 19,
-      },
-      {
-        id: "8.3",
-        nombre: "Urbanización Lomeña",
-        pagina: 20,
-      },
-      {
-        id: "8.4",
-        nombre: "Barrio de la Libertad",
-        pagina: 21,
-      },
-      {
-        id: "8.5",
-        nombre: "Barrio de Alfonso XIII",
-        pagina: 22,
-      },
-      {
-        id: "8.6",
-        nombre: "Barriada de Alfonso XIII",
-        pagina: 23,
-      },
-      {
-        id: "8.7",
-        nombre: "Barrio de las Victorias",
-        pagina: 24,
-      },
+      { id: "8.1", nombre: "General Sanjurjo y Minas del Rif", pagina: 18 },
+      { id: "8.2", nombre: "Barrio del Industrial", pagina: 19 },
+      { id: "8.3", nombre: "Urbanización Lomeña", pagina: 20 },
+      { id: "8.4", nombre: "Barrio de la Libertad", pagina: 21 },
+      { id: "8.5", nombre: "Barrio de Alfonso XIII", pagina: 22 },
+      { id: "8.6", nombre: "Barriada de Alfonso XIII", pagina: 23 },
+      { id: "8.7", nombre: "Barrio de las Victorias", pagina: 24 },
       {
         id: "8.8",
         nombre: "Jardines del Mar, Iberpuerto, Farhana, La Quinta y La Constitución",
@@ -327,12 +209,9 @@ function VisorPlano({
         const {
           data: autorizado,
           error: errorPermiso,
-        } = await supabase.rpc(
-          "tiene_acceso",
-          {
-            plataforma: "callejero",
-          }
-        );
+        } = await supabase.rpc("tiene_acceso", {
+          plataforma: "callejero",
+        });
 
         if (errorPermiso || autorizado !== true) {
           throw new Error(
@@ -350,13 +229,12 @@ function VisorPlano({
         if (errorArchivo || !data?.signedUrl) {
           throw new Error(
             "No se ha podido abrir " +
-              archivo +
-              ". Comprueba que está subido a Supabase."
+            archivo +
+            ". Comprueba que está subido a Supabase."
           );
         }
 
         if (!activo) return;
-
         setUrl(data.signedUrl);
       } catch (e) {
         if (!activo) return;
@@ -367,9 +245,7 @@ function VisorPlano({
             : "No se ha podido cargar el plano."
         );
       } finally {
-        if (activo) {
-          setCargando(false);
-        }
+        if (activo) setCargando(false);
       }
     }
 
@@ -384,24 +260,17 @@ function VisorPlano({
     if (!ampliado) return;
 
     const anterior = document.body.style.overflow;
-
     document.body.style.overflow = "hidden";
 
     function alPulsar(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setAmpliado(false);
-      }
+      if (e.key === "Escape") setAmpliado(false);
     }
 
     window.addEventListener("keydown", alPulsar);
 
     return () => {
       document.body.style.overflow = anterior;
-
-      window.removeEventListener(
-        "keydown",
-        alPulsar
-      );
+      window.removeEventListener("keydown", alPulsar);
     };
   }, [ampliado]);
 
@@ -442,12 +311,7 @@ function VisorPlano({
             PLANO DE LA ACADEMIA
           </small>
 
-          <h3
-            style={{
-              color: "#ffffff",
-              margin: "6px 0",
-            }}
-          >
+          <h3 style={{ color: "#ffffff", margin: "6px 0" }}>
             {barrio.nombre}
           </h3>
 
@@ -464,14 +328,8 @@ function VisorPlano({
       </div>
 
       {cargando && (
-        <div
-          style={{
-            padding: 40,
-            textAlign: "center",
-          }}
-        >
+        <div style={{ padding: 40, textAlign: "center" }}>
           <RefreshCw size={30} color={dorado} />
-
           <h3>Cargando tu plano...</h3>
         </div>
       )}
@@ -487,13 +345,10 @@ function VisorPlano({
           }}
         >
           <h3>No se ha podido abrir el plano</h3>
-
           <p>{error}</p>
 
           <button
-            onClick={() =>
-              setRevision((n) => n + 1)
-            }
+            onClick={() => setRevision((n) => n + 1)}
             style={boton}
           >
             <RefreshCw size={17} />
@@ -513,13 +368,10 @@ function VisorPlano({
             }}
           >
             <button
-              onClick={() =>
-                setAmpliado(!ampliado)
-              }
+              onClick={() => setAmpliado(!ampliado)}
               style={boton}
             >
               <Maximize size={17} />
-
               {ampliado
                 ? "Reducir pantalla"
                 : "Pantalla completa"}
@@ -529,19 +381,14 @@ function VisorPlano({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              style={{
-                ...boton,
-                textDecoration: "none",
-              }}
+              style={{ ...boton, textDecoration: "none" }}
             >
               <ExternalLink size={17} />
               Abrir PDF
             </a>
 
             <button
-              onClick={() =>
-                setRevision((n) => n + 1)
-              }
+              onClick={() => setRevision((n) => n + 1)}
               style={{
                 ...boton,
                 background: "#f4efe5",
@@ -577,9 +424,8 @@ function VisorPlano({
               lineHeight: 1.6,
             }}
           >
-            Utiliza los controles del visor
-            para ampliar o reducir el plano.
-            Si tu navegador no permite
+            Utiliza los controles del visor para ampliar
+            o reducir el plano. Si tu navegador no permite
             visualizarlo, pulsa Abrir PDF.
           </p>
 
@@ -613,8 +459,7 @@ export default function DistritosMelilla() {
   const [actividad, setActividad] =
     useState<Actividad | null>(null);
 
-  const [buscarCalle, setBuscarCalle] =
-    useState("");
+  const [buscarCalle, setBuscarCalle] = useState("");
 
   const calles = barrio
     ? obtenerCallesDistrito(barrio.id)
@@ -654,10 +499,7 @@ export default function DistritosMelilla() {
     subirArriba();
   }
 
-  function abrirBarrio(
-    grupo: Distrito,
-    item: Barrio
-  ) {
+  function abrirBarrio(grupo: Distrito, item: Barrio) {
     setDistrito(grupo);
     setBarrio(item);
     setActividad(null);
@@ -703,10 +545,10 @@ export default function DistritosMelilla() {
     (item) =>
       normalizar(
         item.barrio.id +
-          " " +
-          item.barrio.nombre +
-          " distrito " +
-          item.distrito.id
+        " " +
+        item.barrio.nombre +
+        " distrito " +
+        item.distrito.id
       ).includes(normalizar(busqueda))
   );
 
@@ -758,9 +600,9 @@ export default function DistritosMelilla() {
       id: "simulacro" as const,
       titulo: "Simulacro del barrio",
       descripcion:
-        "Pon a prueba tus conocimientos con un examen de esta zona.",
+        "Realiza un examen de esta zona con cronómetro, sin pistas y con corrección final.",
       icono: ClipboardCheck,
-      activo: false,
+      activo: callesLocalizables > 0,
       texto: "Comenzar simulacro",
     },
   ];
@@ -768,10 +610,7 @@ export default function DistritosMelilla() {
   return (
     <div
       className="distritos-melilla"
-      style={{
-        display: "grid",
-        gap: 20,
-      }}
+      style={{ display: "grid", gap: 20 }}
     >
       <style>{`
         .distritos-melilla .rejilla {
@@ -782,8 +621,7 @@ export default function DistritosMelilla() {
         }
 
         .distritos-melilla .tarjeta-interactiva {
-          transition:
-            transform .2s ease,
+          transition: transform .2s ease,
             box-shadow .2s ease;
         }
 
@@ -804,7 +642,6 @@ export default function DistritosMelilla() {
           .distritos-melilla .tarjeta-interactiva {
             transition: none;
           }
-
           .distritos-melilla .tarjeta-interactiva:hover {
             transform: none;
           }
@@ -835,18 +672,12 @@ export default function DistritosMelilla() {
           CONOCE TU CIUDAD
         </p>
 
-        <h2
-          style={{
-            color: "#ffffff",
-            margin: "8px 0",
-          }}
-        >
+        <h2 style={{ color: "#ffffff", margin: "8px 0" }}>
           Estudio por distritos y barrios
         </h2>
 
         <p style={{ color: "#dce5ed" }}>
-          Aprende Melilla zona a zona,
-          calle a calle.
+          Aprende Melilla zona a zona, calle a calle.
         </p>
 
         <div
@@ -859,22 +690,10 @@ export default function DistritosMelilla() {
           }}
         >
           {[
-            {
-              valor: distritos.length,
-              titulo: "Distritos",
-            },
-            {
-              valor: todosBarrios.length,
-              titulo: "Zonas",
-            },
-            {
-              valor: totalPlanos,
-              titulo: "Planos",
-            },
-            {
-              valor: totalRegistradas,
-              titulo: "Vías registradas",
-            },
+            { valor: distritos.length, titulo: "Distritos" },
+            { valor: todosBarrios.length, titulo: "Zonas" },
+            { valor: totalPlanos, titulo: "Planos" },
+            { valor: totalRegistradas, titulo: "Vías registradas" },
           ].map((item) => (
             <div key={item.titulo}>
               <div
@@ -886,7 +705,6 @@ export default function DistritosMelilla() {
               >
                 {item.valor}
               </div>
-
               <small>{item.titulo}</small>
             </div>
           ))}
@@ -902,12 +720,8 @@ export default function DistritosMelilla() {
             gap: 12,
           }}
         >
-          <button
-            onClick={volver}
-            style={boton}
-          >
+          <button onClick={volver} style={boton}>
             <ArrowLeft size={18} />
-
             {actividad
               ? "Volver al barrio"
               : barrio
@@ -915,16 +729,9 @@ export default function DistritosMelilla() {
               : "Todos los distritos"}
           </button>
 
-          <small
-            style={{
-              color: dorado,
-              fontWeight: 800,
-            }}
-          >
+          <small style={{ color: dorado, fontWeight: 800 }}>
             Distrito {distrito.id}
-            {barrio
-              ? " / " + barrio.nombre
-              : ""}
+            {barrio ? " / " + barrio.nombre : ""}
           </small>
         </div>
       )}
@@ -944,9 +751,7 @@ export default function DistritosMelilla() {
 
             <input
               value={busqueda}
-              onChange={(e) =>
-                setBusqueda(e.target.value)
-              }
+              onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar barrio o distrito..."
               style={{
                 width: "100%",
@@ -979,43 +784,34 @@ export default function DistritosMelilla() {
               )}
 
               <div className="rejilla">
-                {resultadosBusqueda.map(
-                  (item) => (
-                    <button
-                      key={item.barrio.id}
-                      className="tarjeta-interactiva"
-                      onClick={() =>
-                        abrirBarrio(
-                          item.distrito,
-                          item.barrio
-                        )
-                      }
+                {resultadosBusqueda.map((item) => (
+                  <button
+                    key={item.barrio.id}
+                    className="tarjeta-interactiva"
+                    onClick={() =>
+                      abrirBarrio(item.distrito, item.barrio)
+                    }
+                    style={{
+                      ...tarjeta,
+                      textAlign: "left",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <MapPin size={25} color={dorado} />
+
+                    <p
                       style={{
-                        ...tarjeta,
-                        textAlign: "left",
-                        cursor: "pointer",
+                        color: dorado,
+                        fontWeight: 800,
                       }}
                     >
-                      <MapPin
-                        size={25}
-                        color={dorado}
-                      />
+                      ZONA {item.barrio.id}
+                    </p>
 
-                      <p
-                        style={{
-                          color: dorado,
-                          fontWeight: 800,
-                        }}
-                      >
-                        ZONA {item.barrio.id}
-                      </p>
-
-                      <h3>{item.barrio.nombre}</h3>
-
-                      <span>Entrar en la zona →</span>
-                    </button>
-                  )
-                )}
+                    <h3>{item.barrio.nombre}</h3>
+                    <span>Entrar en la zona →</span>
+                  </button>
+                ))}
               </div>
             </>
           ) : (
@@ -1029,15 +825,12 @@ export default function DistritosMelilla() {
                   <button
                     key={item.id}
                     className="tarjeta-interactiva"
-                    onClick={() =>
-                      abrirDistrito(item)
-                    }
+                    onClick={() => abrirDistrito(item)}
                     style={{
                       ...tarjeta,
                       cursor: "pointer",
                       textAlign: "left",
-                      borderTop:
-                        "4px solid " + dorado,
+                      borderTop: "4px solid " + dorado,
                       display: "flex",
                       flexDirection: "column",
                       gap: 12,
@@ -1046,8 +839,7 @@ export default function DistritosMelilla() {
                     <div
                       style={{
                         display: "flex",
-                        justifyContent:
-                          "space-between",
+                        justifyContent: "space-between",
                         alignItems: "center",
                       }}
                     >
@@ -1064,21 +856,13 @@ export default function DistritosMelilla() {
                           fontWeight: 800,
                         }}
                       >
-                        {String(item.id).padStart(
-                          2,
-                          "0"
-                        )}
+                        {String(item.id).padStart(2, "0")}
                       </div>
 
                       <Map size={28} color={dorado} />
                     </div>
 
-                    <h2
-                      style={{
-                        color: azul,
-                        margin: 0,
-                      }}
-                    >
+                    <h2 style={{ color: azul, margin: 0 }}>
                       Distrito {item.id}
                     </h2>
 
@@ -1114,7 +898,6 @@ export default function DistritosMelilla() {
                             color={dorado}
                             style={{ flexShrink: 0 }}
                           />
-
                           {zona.nombre}
                         </div>
                       ))}
@@ -1126,18 +909,13 @@ export default function DistritosMelilla() {
                         borderRadius: 9,
                         padding: 12,
                         display: "flex",
-                        justifyContent:
-                          "space-between",
+                        justifyContent: "space-between",
                         alignItems: "center",
                         fontWeight: 800,
                       }}
                     >
                       Explorar distrito
-
-                      <ChevronRight
-                        size={18}
-                        color={dorado}
-                      />
+                      <ChevronRight size={18} color={dorado} />
                     </div>
                   </button>
                 ))}
@@ -1149,18 +927,9 @@ export default function DistritosMelilla() {
 
       {distrito && !barrio && (
         <>
-          <div
-            style={{
-              ...tarjeta,
-              background: "#f5eddc",
-            }}
-          >
+          <div style={{ ...tarjeta, background: "#f5eddc" }}>
             <h2>Distrito {distrito.id}</h2>
-
-            <p>
-              Selecciona el barrio que quieres
-              estudiar.
-            </p>
+            <p>Selecciona el barrio que quieres estudiar.</p>
           </div>
 
           <div className="rejilla">
@@ -1168,9 +937,7 @@ export default function DistritosMelilla() {
               <button
                 key={item.id}
                 className="tarjeta-interactiva"
-                onClick={() =>
-                  abrirBarrio(distrito, item)
-                }
+                onClick={() => abrirBarrio(distrito, item)}
                 style={{
                   ...tarjeta,
                   textAlign: "left",
@@ -1182,8 +949,7 @@ export default function DistritosMelilla() {
                 <div
                   style={{
                     display: "flex",
-                    justifyContent:
-                      "space-between",
+                    justifyContent: "space-between",
                     alignItems: "center",
                   }}
                 >
@@ -1202,21 +968,15 @@ export default function DistritosMelilla() {
                   <MapPin size={25} color={dorado} />
                 </div>
 
-                <h3
-                  style={{
-                    color: azul,
-                    margin: 0,
-                  }}
-                >
+                <h3 style={{ color: azul, margin: 0 }}>
                   {item.nombre}
                 </h3>
 
                 <small
                   style={{
-                    color:
-                      item.pagina > 0
-                        ? "#39734c"
-                        : "#718096",
+                    color: item.pagina > 0
+                      ? "#39734c"
+                      : "#718096",
                     display: "flex",
                     alignItems: "center",
                     gap: 6,
@@ -1283,13 +1043,11 @@ export default function DistritosMelilla() {
               </strong>
             </div>
 
-            <h2 style={{ color: azul }}>
-              {barrio.nombre}
-            </h2>
+            <h2 style={{ color: azul }}>{barrio.nombre}</h2>
 
             <p>
-              {totalCalles} vías registradas
-              en el catálogo de la academia.
+              {totalCalles} vías registradas en el
+              catálogo de la academia.
             </p>
           </div>
 
@@ -1307,9 +1065,17 @@ export default function DistritosMelilla() {
               modo="mapa"
               cerrar={cerrarActividad}
             />
+          ) : actividad === "simulacro" ? (
+            <PracticaDistrito
+              key={"simulacro-" + barrio.id}
+              barrioId={barrio.id}
+              nombreBarrio={barrio.nombre}
+              modo="simulacro"
+              cerrar={cerrarActividad}
+            />
           ) : actividad === "practicar" ? (
             <PracticaDistrito
-              key={barrio.id}
+              key={"practica-" + barrio.id}
               barrioId={barrio.id}
               nombreBarrio={barrio.nombre}
               modo="practicar"
@@ -1317,13 +1083,11 @@ export default function DistritosMelilla() {
             />
           ) : actividad === "listado" ? (
             <div style={tarjeta}>
-              <h2>
-                Listado de calles
-              </h2>
+              <h2>Listado de calles</h2>
 
               <p>
-                Consulta todas las vías
-                registradas en este barrio.
+                Consulta todas las vías registradas
+                en este barrio.
               </p>
 
               <div
@@ -1353,71 +1117,49 @@ export default function DistritosMelilla() {
                 />
               </div>
 
-              <p
-                style={{
-                  color: dorado,
-                  fontWeight: 800,
-                }}
-              >
-                {callesFiltradas.length} de{" "}
-                {totalCalles} vías
+              <p style={{ color: dorado, fontWeight: 800 }}>
+                {callesFiltradas.length} de {totalCalles} vías
               </p>
 
               {!callesFiltradas.length && (
                 <p>No se han encontrado calles.</p>
               )}
 
-              <div
-                style={{
-                  display: "grid",
-                  gap: 8,
-                }}
-              >
-                {callesFiltradas.map(
-                  (calle, indice) => (
-                    <div
-                      key={calle.nombre + indice}
+              <div style={{ display: "grid", gap: 8 }}>
+                {callesFiltradas.map((calle, indice) => (
+                  <div
+                    key={calle.nombre + indice}
+                    style={{
+                      background: indice % 2 === 0
+                        ? "#f5efe4"
+                        : "#ffffff",
+                      border: "1px solid #e3d8c4",
+                      borderRadius: 9,
+                      padding: 14,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <span
                       style={{
-                        background:
-                          indice % 2 === 0
-                            ? "#f5efe4"
-                            : "#ffffff",
-                        border: "1px solid #e3d8c4",
-                        borderRadius: 9,
-                        padding: 14,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
+                        color: dorado,
+                        fontWeight: 800,
+                        minWidth: 25,
                       }}
                     >
-                      <span
-                        style={{
-                          color: dorado,
-                          fontWeight: 800,
-                          minWidth: 25,
-                        }}
-                      >
-                        {indice + 1}
-                      </span>
+                      {indice + 1}
+                    </span>
 
-                      <strong
-                        style={{
-                          color: azul,
-                          flex: 1,
-                        }}
-                      >
-                        {calle.nombre}
-                      </strong>
+                    <strong style={{ color: azul, flex: 1 }}>
+                      {calle.nombre}
+                    </strong>
 
-                      {calle.nombresMapa.length > 0 && (
-                        <MapPin
-                          size={18}
-                          color={dorado}
-                        />
-                      )}
-                    </div>
-                  )
-                )}
+                    {calle.nombresMapa.length > 0 && (
+                      <MapPin size={18} color={dorado} />
+                    )}
+                  </div>
+                ))}
               </div>
 
               <p
@@ -1427,9 +1169,8 @@ export default function DistritosMelilla() {
                   lineHeight: 1.7,
                 }}
               >
-                Las denominaciones y las
-                correspondencias cartográficas
-                están pendientes de revisión
+                Las denominaciones y las correspondencias
+                cartográficas están pendientes de revisión
                 definitiva.
               </p>
 
@@ -1456,19 +1197,21 @@ export default function DistritosMelilla() {
                   lineHeight: 1.7,
                 }}
               >
-                <strong>
-                  Tu zona de estudio
-                </strong>
+                <strong>Tu zona de estudio</strong>
 
                 <p>
-                  Consulta los planos de tu
-                  academia, estudia los nombres
-                  y practica las calles
-                  disponibles en el mapa.
-                  Los simulacros definitivos
-                  se activarán tras revisar
-                  la clasificación.
+                  Consulta los planos de tu academia,
+                  estudia los nombres, practica las calles
+                  y realiza simulacros de entrenamiento
+                  de este barrio.
                 </p>
+
+                <small>
+                  Los ejercicios utilizan las calles
+                  localizadas en el mapa. Las correspondencias
+                  cartográficas están pendientes de revisión
+                  definitiva.
+                </small>
               </div>
 
               <div className="rejilla">
@@ -1498,8 +1241,7 @@ export default function DistritosMelilla() {
                       <div
                         style={{
                           display: "flex",
-                          justifyContent:
-                            "space-between",
+                          justifyContent: "space-between",
                           alignItems: "center",
                         }}
                       >
@@ -1531,19 +1273,11 @@ export default function DistritosMelilla() {
                             DISPONIBLE
                           </span>
                         ) : (
-                          <Lock
-                            size={18}
-                            color="#a0a9b2"
-                          />
+                          <Lock size={18} color="#a0a9b2" />
                         )}
                       </div>
 
-                      <h3
-                        style={{
-                          color: azul,
-                          margin: 0,
-                        }}
-                      >
+                      <h3 style={{ color: azul, margin: 0 }}>
                         {item.titulo}
                       </h3>
 
@@ -1561,7 +1295,6 @@ export default function DistritosMelilla() {
                         disabled={!item.activo}
                         onClick={() => {
                           if (!item.activo) return;
-
                           setActividad(item.id);
                           subirArriba();
                         }}
@@ -1618,16 +1351,10 @@ export default function DistritosMelilla() {
           Cada calle, un paso más.
         </h3>
 
-        <p
-          style={{
-            lineHeight: 1.7,
-            color: "#e5eaf0",
-          }}
-        >
-          No necesitas aprender toda la ciudad
-          en un solo día. Barrio a barrio,
-          calle a calle, estarás más cerca
-          de conseguir tu plaza.
+        <p style={{ lineHeight: 1.7, color: "#e5eaf0" }}>
+          No necesitas aprender toda la ciudad en un solo
+          día. Barrio a barrio, calle a calle, estarás
+          más cerca de conseguir tu plaza.
         </p>
 
         <p
@@ -1649,8 +1376,8 @@ export default function DistritosMelilla() {
           lineHeight: 1.6,
         }}
       >
-        Organización basada en los listados
-        y planos facilitados por la academia.
+        Organización basada en los listados y planos
+        facilitados por la academia.
       </small>
     </div>
   );
