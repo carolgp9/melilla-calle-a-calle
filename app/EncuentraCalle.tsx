@@ -10,7 +10,8 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { cargarCalles, Calle } from "./calles";
+import { cargarCalles, type Calle } from "./calles";
+import MapaBase from "./MapaBase";
 
 type Nivel = "facil" | "medio" | "dificil";
 
@@ -98,11 +99,15 @@ export default function EncuentraCalle() {
       (c) => c.nombre !== objetivo?.nombre
     );
 
-    if (!disponibles.length) return;
+    const opciones = disponibles.length
+      ? disponibles
+      : datos;
+
+    if (!opciones.length) return;
 
     const nueva =
-      disponibles[
-        Math.floor(Math.random() * disponibles.length)
+      opciones[
+        Math.floor(Math.random() * opciones.length)
       ];
 
     setObjetivo(nueva);
@@ -114,8 +119,12 @@ export default function EncuentraCalle() {
   }
 
   useEffect(() => {
+    let cancelado = false;
+
     cargarCalles()
       .then((datos) => {
+        if (cancelado) return;
+
         const validas = datos.filter((calle) =>
           calle.trazados.some((tramo) => tramo.length >= 2)
         );
@@ -129,8 +138,14 @@ export default function EncuentraCalle() {
         nuevaPregunta(validas);
       })
       .catch(() => {
-        setError("No se pudo cargar el callejero.");
+        if (!cancelado) {
+          setError("No se pudo cargar el callejero.");
+        }
       });
+
+    return () => {
+      cancelado = true;
+    };
   }, []);
 
   function seleccionar(calle: Calle) {
@@ -141,7 +156,7 @@ export default function EncuentraCalle() {
 
     if (calle.nombre === objetivo.nombre) {
       setAciertos((n) => n + 1);
-      setMensaje("¡Correcto! Has encontrado la calle.");
+      setMensaje("¡Correcto, Lucía! Has encontrado la calle.");
     } else {
       setErrores((n) => n + 1);
       setMensaje(
@@ -194,7 +209,20 @@ export default function EncuentraCalle() {
     cursor: "pointer",
   };
 
-  if (error) return <p>{error}</p>;
+  if (error) {
+    return (
+      <div>
+        <p>{error}</p>
+
+        <button
+          style={boton}
+          onClick={() => window.location.reload()}
+        >
+          Volver a intentar
+        </button>
+      </div>
+    );
+  }
 
   if (!objetivo) {
     return <p>Preparando el callejero de Melilla...</p>;
@@ -324,13 +352,20 @@ export default function EncuentraCalle() {
         center={[35.2923, -2.9381]}
         zoom={15}
         maxZoom={21}
+        preferCanvas={true}
         style={{
           height: 600,
           width: "100%",
           borderRadius: 14,
-          background: "#eae8e2",
+          background: "#eee9df",
+          border: "2px solid #b4955d",
+          boxSizing: "border-box",
+          zIndex: 1,
         }}
       >
+
+        <MapaBase />
+
         <AjustarMapa
           calle={objetivo}
           nivel={nivel}
@@ -338,19 +373,6 @@ export default function EncuentraCalle() {
           corregido={corregido}
           calles={calles}
         />
-
-        {calles.map((calle, i) => (
-          <Polyline
-            key={"calle-" + i}
-            positions={calle.trazados}
-            pathOptions={{
-              color: "#a9a9a9",
-              weight: 3,
-              opacity: 0.9,
-              interactive: false,
-            }}
-          />
-        ))}
 
         {!corregido &&
           calles.map((calle, i) => (
@@ -372,34 +394,59 @@ export default function EncuentraCalle() {
         {corregido &&
           elegida &&
           elegida.nombre !== objetivo.nombre && (
+            <>
+              <Polyline
+                positions={elegida.trazados}
+                pathOptions={{
+                  color: "#142b40",
+                  weight: 12,
+                  opacity: 0.9,
+                  interactive: false,
+                }}
+              />
+
+              <Polyline
+                positions={elegida.trazados}
+                pathOptions={{
+                  color: "#d65353",
+                  weight: 8,
+                  opacity: 1,
+                }}
+              >
+                <Tooltip permanent direction="top">
+                  {elegida.nombre}
+                </Tooltip>
+              </Polyline>
+            </>
+          )}
+
+        {corregido && (
+          <>
             <Polyline
-              positions={elegida.trazados}
+              positions={objetivo.trazados}
               pathOptions={{
-                color: "#d65353",
+                color: "#142b40",
+                weight: 12,
+                opacity: 0.9,
+                interactive: false,
+              }}
+            />
+
+            <Polyline
+              positions={objetivo.trazados}
+              pathOptions={{
+                color: "#26945b",
                 weight: 8,
                 opacity: 1,
               }}
             >
               <Tooltip permanent direction="top">
-                {elegida.nombre}
+                {objetivo.nombre}
               </Tooltip>
             </Polyline>
-          )}
-
-        {corregido && (
-          <Polyline
-            positions={objetivo.trazados}
-            pathOptions={{
-              color: "#26945b",
-              weight: 8,
-              opacity: 1,
-            }}
-          >
-            <Tooltip permanent direction="top">
-              {objetivo.nombre}
-            </Tooltip>
-          </Polyline>
+          </>
         )}
+
       </MapContainer>
 
       <small>
@@ -411,7 +458,7 @@ export default function EncuentraCalle() {
         >
           OpenStreetMap contributors
         </a>
-        {" "}— ODbL
+        {" "}· Geofabrik · ODbL
       </small>
 
       {pista > 0 && !corregido && (
@@ -436,11 +483,15 @@ export default function EncuentraCalle() {
             background:
               elegida?.nombre === objetivo.nombre
                 ? "#e5f5eb"
-                : "#fceaea",
+                : elegida
+                ? "#fceaea"
+                : "#f5eddc",
             color:
               elegida?.nombre === objetivo.nombre
                 ? "#26945b"
-                : "#b84444",
+                : elegida
+                ? "#b84444"
+                : "#806433",
             textAlign: "center",
             fontWeight: 700,
           }}
@@ -503,6 +554,19 @@ export default function EncuentraCalle() {
         >
           Reiniciar partida
         </button>
+      </div>
+
+      <div
+        style={{
+          background: "#142b40",
+          color: "#e5c997",
+          padding: 20,
+          borderRadius: 14,
+          textAlign: "center",
+        }}
+      >
+        Cada calle que aprendes es un paso más
+        hacia tu plaza.
       </div>
 
     </div>
