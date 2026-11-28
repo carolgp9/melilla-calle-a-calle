@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,6 +9,11 @@ import AccesoPrivado, {
 } from "./AccesoPrivado";
 
 import SincronizacionMelilla from "./SincronizacionMelilla";
+
+import {
+  MensajeDiarioLucia,
+  RinconSecretoLucia,
+} from "./MotivacionLucia";
 
 import {
   Map,
@@ -442,18 +448,21 @@ function Plataforma() {
               style={{
                 marginBottom: 28,
                 textAlign: "center",
-                background: "linear-gradient(135deg, #ffffff 0%, #f8f5ee 100%)",
+                background:
+                  "linear-gradient(135deg, #ffffff 0%, #f8f5ee 100%)",
                 border: "1px solid #e8dfcf",
                 borderRadius: 22,
                 padding: "26px 22px",
-                boxShadow: "0 10px 28px rgba(20, 43, 64, 0.07)",
+                boxShadow:
+                  "0 10px 28px rgba(20, 43, 64, 0.07)",
               }}
             >
               <h2
                 style={{
                   color: "#142b40",
                   margin: "0 0 10px",
-                  fontSize: "clamp(1.35rem, 2.5vw, 1.8rem)",
+                  fontSize:
+                    "clamp(1.35rem, 2.5vw, 1.8rem)",
                 }}
               >
                 {nombreUsuario
@@ -461,7 +470,12 @@ function Plataforma() {
                   : "¡A por tu plaza!"}
               </h2>
 
-              <p style={{ color: "#64748b", margin: "0 0 14px" }}>
+              <p
+                style={{
+                  color: "#64748b",
+                  margin: "0 0 14px",
+                }}
+              >
                 Tu espacio personal para dominar
                 el callejero de Melilla.
               </p>
@@ -490,6 +504,12 @@ function Plataforma() {
                 </div>
               )}
             </div>
+
+            {/* MENSAJE DIARIO PARA LUCIA */}
+
+            <MensajeDiarioLucia />
+
+            {/* ADMINISTRACION PRIVADA */}
 
             {!comprobando && esAdmin && (
               <div
@@ -599,6 +619,8 @@ function Plataforma() {
               </div>
             )}
 
+            {/* MODULOS DE ESTUDIO */}
+
             <div className="grid">
               {modules.map((module) => {
                 const Icon = module.icon;
@@ -611,9 +633,12 @@ function Plataforma() {
                       border: "1px solid #e3e9f0",
                       borderRadius: 20,
                       padding: 24,
-                      background: "linear-gradient(160deg, #ffffff 0%, #fbfcfe 100%)",
-                      boxShadow: "0 8px 22px rgba(20, 43, 64, 0.055)",
-                      transition: "transform 180ms ease, box-shadow 180ms ease",
+                      background:
+                        "linear-gradient(160deg, #ffffff 0%, #fbfcfe 100%)",
+                      boxShadow:
+                        "0 8px 22px rgba(20, 43, 64, 0.055)",
+                      transition:
+                        "transform 180ms ease, box-shadow 180ms ease",
                     }}
                   >
                     <div
@@ -628,7 +653,11 @@ function Plataforma() {
                         marginBottom: 12,
                       }}
                     >
-                      <Icon size={29} color="#b4955d" strokeWidth={1.9} />
+                      <Icon
+                        size={29}
+                        color="#b4955d"
+                        strokeWidth={1.9}
+                      />
                     </div>
 
                     <h2
@@ -685,6 +714,12 @@ function Plataforma() {
                 );
               })}
             </div>
+
+            {/* RINCON SECRETO PARA LUCIA */}
+
+            <RinconSecretoLucia />
+
+            {/* DEDICATORIA ORIGINAL */}
 
             <div
               style={{
