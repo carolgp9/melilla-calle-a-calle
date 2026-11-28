@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useRef } from "react";
 
 import {
   TrendingUp,
@@ -17,15 +17,12 @@ import {
   BarChart3,
   History,
   Trash2,
+  Cloud,
 } from "lucide-react";
 
 import {
-  obtenerSimulacros,
-  obtenerObjetivos,
-  obtenerRepasos,
-  obtenerCallesExcluidas,
-  eliminarSimulacro,
-} from "./gestionDatos";
+  useSincronizacionMelilla,
+} from "./SincronizacionMelilla";
 
 type Pregunta = {
   calle: string;
@@ -123,22 +120,13 @@ function formatoTiempo(segundos: number) {
   const minutos = Math.floor((total % 3600) / 60);
   const resto = total % 60;
 
-  if (horas > 0) {
-    return horas + " h " + minutos + " min";
-  }
-
-  return minutos + " min " + resto + " s";
+  return horas > 0
+    ? horas + " h " + minutos + " min"
+    : minutos + " min " + resto + " s";
 }
 
 function formatoFecha(fecha: string) {
-  return new Date(fecha).toLocaleDateString(
-    "es-ES",
-    {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }
-  );
+  return new Date(fecha).toLocaleDateString("es-ES");
 }
 
 function fechaLocal(fecha: string) {
@@ -215,8 +203,7 @@ function BarraProgreso({
       <div
         style={{
           width:
-            Math.min(100, Math.max(0, valor)) +
-            "%",
+            Math.min(100, Math.max(0, valor)) + "%",
           height: "100%",
           background: color,
           borderRadius: 10,
@@ -228,137 +215,146 @@ function BarraProgreso({
 }
 
 export default function EvolucionMelilla() {
-  const [simulacros, setSimulacros] =
-    useState<Simulacro[]>([]);
+  const {
+    datos: datosNube,
+    guardar,
+    estado: estadoNube,
+    mensaje: mensajeNube,
+  } = useSincronizacionMelilla();
 
-  const [objetivos, setObjetivos] =
-    useState<Objetivo[]>([]);
-
-  const [repasos, setRepasos] =
-    useState<Record<string, Repaso>>({});
-
-  const [excluidas, setExcluidas] =
-    useState<Record<string, string>>({});
-
-  const [periodo, setPeriodo] =
-    useState("todos");
-
+  const [periodo, setPeriodo] = useState("todos");
   const [mostrarHistorial, setMostrarHistorial] =
     useState(false);
-
   const [mostrarCalles, setMostrarCalles] =
     useState(false);
+  const [mensaje, setMensaje] = useState("");
+  const [exito, setExito] = useState("");
+  const [ocupado, setOcupado] = useState(false);
 
-  const [cargando, setCargando] =
-    useState(true);
+  const ocupadoRef = useRef(false);
 
-  const [mensaje, setMensaje] =
-    useState("");
+  const bloqueado =
+    ocupado || estadoNube !== "sincronizado";
 
-  const [exito, setExito] =
-    useState("");
+  const simulacros = (
+    datosNube.simulacros as Simulacro[]
+  ).filter(
+    (s) =>
+      s &&
+      Number.isFinite(s.nota) &&
+      Number.isFinite(s.total) &&
+      Number.isFinite(new Date(s.fecha).getTime())
+  );
 
-  function cargarDatos() {
-    try {
-      const historial = obtenerSimulacros();
-      const calendario = obtenerObjetivos();
-      const repaso = obtenerRepasos();
-      const callesExcluidas =
-        obtenerCallesExcluidas();
+  const objetivos =
+    datosNube.calendario as Objetivo[];
 
-      setSimulacros(
-        Array.isArray(historial)
-          ? historial.filter(
-              (s) =>
-                s &&
-                Number.isFinite(s.nota) &&
-                Number.isFinite(s.total) &&
-                Number.isFinite(
-                  new Date(s.fecha).getTime()
-                )
-            )
-          : []
-      );
+  const repasos =
+    datosNube.repasos as Record<string, Repaso>;
 
-      setObjetivos(
-        Array.isArray(calendario)
-          ? calendario
-          : []
-      );
+  const excluidas = datosNube.excluidas;
 
-      setRepasos(
-        repaso &&
-          typeof repaso === "object" &&
-          !Array.isArray(repaso)
-          ? repaso
-          : {}
-      );
+  async function borrarSimulacro(id: string) {
+    if (bloqueado || ocupadoRef.current) return;
 
-      setExcluidas(
-        callesExcluidas &&
-          typeof callesExcluidas === "object" &&
-          !Array.isArray(callesExcluidas)
-          ? callesExcluidas
-          : {}
-      );
-
-      setMensaje("");
-      return true;
-    } catch {
-      setMensaje(
-        "No se han podido recuperar todos los datos de estudio."
-      );
-
-      return false;
-    } finally {
-      setCargando(false);
-    }
-  }
-
-  useEffect(() => {
-    cargarDatos();
-
-    window.addEventListener(
-      "melilla-datos-actualizados",
-      cargarDatos
+    const confirmar = window.confirm(
+      "¿Quieres eliminar este simulacro?\n\n" +
+      "Se eliminará de tu historial, calendario " +
+      "y estadísticas. También se actualizará " +
+      "el repaso de errores.\n\n" +
+      "Esta acción no se puede deshacer."
     );
 
-    window.addEventListener(
-      "storage",
-      cargarDatos
-    );
+    if (!confirmar) return;
 
-    return () => {
-      window.removeEventListener(
-        "melilla-datos-actualizados",
-        cargarDatos
-      );
-
-      window.removeEventListener(
-        "storage",
-        cargarDatos
-      );
-    };
-  }, []);
-
-  function borrarSimulacro(id: string) {
+    ocupadoRef.current = true;
+    setOcupado(true);
     setMensaje("");
     setExito("");
 
     try {
-      if (eliminarSimulacro(id)) {
-        const actualizado = cargarDatos();
+      const restantes = (
+        datosNube.simulacros as Simulacro[]
+      ).filter((s) => s.id !== id);
 
-        if (actualizado) {
-          setExito(
-            "Simulacro eliminado correctamente. Tus estadísticas, gráficas y resultados se han actualizado."
-          );
+      const ultimosErrores =
+        new Map<string, string>();
+
+      for (const examen of restantes) {
+        for (const pregunta of examen.preguntas || []) {
+          if (pregunta.correcta || !pregunta.calle) {
+            continue;
+          }
+
+          const anterior =
+            ultimosErrores.get(pregunta.calle);
+
+          if (
+            !anterior ||
+            new Date(examen.fecha).getTime() >
+              new Date(anterior).getTime()
+          ) {
+            ultimosErrores.set(
+              pregunta.calle,
+              examen.fecha
+            );
+          }
         }
+      }
+
+      const nuevosRepasos: Record<string, Repaso> = {};
+
+      for (const [calle, repaso] of Object.entries(repasos)) {
+        const ultimoError = ultimosErrores.get(calle);
+
+        if (!ultimoError) continue;
+
+        nuevosRepasos[calle] = {
+          ...repaso,
+          ultimoError,
+          aciertos:
+            repaso.ultimoError === ultimoError ||
+            new Date(repaso.fecha).getTime() >=
+              new Date(ultimoError).getTime()
+              ? repaso.aciertos
+              : 0,
+        };
+      }
+
+      const nuevasExcluidas: Record<string, string> = {};
+
+      for (const [calle, fecha] of Object.entries(excluidas)) {
+        if (ultimosErrores.has(calle)) {
+          nuevasExcluidas[calle] = fecha;
+        }
+      }
+
+      const correcto = await guardar({
+        ...datosNube,
+        simulacros: restantes,
+        repasos: nuevosRepasos,
+        excluidas: nuevasExcluidas,
+      });
+
+      if (correcto) {
+        setExito(
+          "Simulacro eliminado correctamente. " +
+          "Tus estadísticas, calendario y repasos " +
+          "se han actualizado en tu cuenta personal."
+        );
+      } else {
+        setMensaje(
+          "No se ha podido confirmar la eliminación. " +
+          "Actualiza tu progreso y vuelve a intentarlo."
+        );
       }
     } catch {
       setMensaje(
-        "No se ha podido completar la eliminación. Revisa los datos guardados."
+        "No se ha podido completar la eliminación."
       );
+    } finally {
+      ocupadoRef.current = false;
+      setOcupado(false);
     }
   }
 
@@ -372,53 +368,44 @@ export default function EvolucionMelilla() {
 
   if (periodo !== "todos") {
     fechaLimite.setDate(
-      fechaLimite.getDate() -
-        (Number(periodo) - 1)
+      fechaLimite.getDate() - (Number(periodo) - 1)
     );
   }
 
   fechaLimite.setHours(0, 0, 0, 0);
 
   const datos = ordenados.filter(
-    (simulacro) =>
+    (examen) =>
       periodo === "todos" ||
-      new Date(simulacro.fecha).getTime() >=
+      new Date(examen.fecha).getTime() >=
         fechaLimite.getTime()
   );
 
   const totalExamenes = datos.length;
 
   const totalPreguntas = datos.reduce(
-    (suma, examen) => suma + examen.total,
-    0
+    (suma, examen) => suma + examen.total, 0
   );
 
   const totalAciertos = datos.reduce(
-    (suma, examen) => suma + examen.aciertos,
-    0
+    (suma, examen) => suma + examen.aciertos, 0
   );
 
   const totalErrores = datos.reduce(
-    (suma, examen) => suma + examen.fallos,
-    0
+    (suma, examen) => suma + examen.fallos, 0
   );
 
   const totalBlancas = datos.reduce(
-    (suma, examen) => suma + examen.blancas,
-    0
+    (suma, examen) => suma + examen.blancas, 0
   );
 
   const tiempoTotal = datos.reduce(
-    (suma, examen) =>
-      suma + examen.tiempoEmpleado,
-    0
+    (suma, examen) => suma + examen.tiempoEmpleado, 0
   );
 
   const media = totalExamenes
     ? datos.reduce(
-        (suma, examen) =>
-          suma + examen.nota,
-        0
+        (suma, examen) => suma + examen.nota, 0
       ) / totalExamenes
     : 0;
 
@@ -441,18 +428,15 @@ export default function EvolucionMelilla() {
   ).length;
 
   const porcentajeAciertos = porcentaje(
-    totalAciertos,
-    totalPreguntas
+    totalAciertos, totalPreguntas
   );
 
   const porcentajeErrores = porcentaje(
-    totalErrores,
-    totalPreguntas
+    totalErrores, totalPreguntas
   );
 
   const porcentajeBlancas = porcentaje(
-    totalBlancas,
-    totalPreguntas
+    totalBlancas, totalPreguntas
   );
 
   const diasEstudiados = new Set(
@@ -467,14 +451,11 @@ export default function EvolucionMelilla() {
     objetivos.length - objetivosCompletados;
 
   const cumplimiento = porcentaje(
-    objetivosCompletados,
-    objetivos.length
+    objetivosCompletados, objetivos.length
   );
 
-  const estadisticas = new Map<
-    string,
-    EstadisticaCalle
-  >();
+  const estadisticas =
+    new Map<string, EstadisticaCalle>();
 
   for (const examen of ordenados) {
     for (const pregunta of examen.preguntas || []) {
@@ -498,16 +479,11 @@ export default function EvolucionMelilla() {
         calle.ultimoError = examen.fecha;
       }
 
-      estadisticas.set(
-        pregunta.calle,
-        calle
-      );
+      estadisticas.set(pregunta.calle, calle);
     }
   }
 
-  const calles = Array.from(
-    estadisticas.values()
-  );
+  const calles = Array.from(estadisticas.values());
 
   const callesAcertadas = calles.filter(
     (calle) => calle.aciertos > 0
@@ -517,46 +493,36 @@ export default function EvolucionMelilla() {
     (calle) => calle.errores > 0
   );
 
-  function estaExcluida(
-    calle: EstadisticaCalle
-  ) {
-    const fechaExclusion =
-      excluidas[calle.nombre];
-
-    if (!fechaExclusion) return false;
+  function estaExcluida(calle: EstadisticaCalle) {
+    const fechaExclusion = excluidas[calle.nombre];
 
     return (
+      !!fechaExclusion &&
       new Date(calle.ultimoError).getTime() <=
-      new Date(fechaExclusion).getTime()
+        new Date(fechaExclusion).getTime()
     );
   }
 
-  function estaDominada(
-    calle: EstadisticaCalle
-  ) {
+  function estaDominada(calle: EstadisticaCalle) {
     const repaso = repasos[calle.nombre];
 
-    if (!repaso || estaExcluida(calle)) {
-      return false;
-    }
-
     return (
+      !!repaso &&
+      !estaExcluida(calle) &&
       repaso.aciertos >= 3 &&
       repaso.ultimoError === calle.ultimoError
     );
   }
 
-  const callesExcluidas = callesConErrores.filter(
-    estaExcluida
-  );
+  const callesExcluidas =
+    callesConErrores.filter(estaExcluida);
 
   const callesActivas = callesConErrores.filter(
     (calle) => !estaExcluida(calle)
   );
 
-  const callesDominadas = callesActivas.filter(
-    estaDominada
-  );
+  const callesDominadas =
+    callesActivas.filter(estaDominada);
 
   const callesPendientes = callesActivas
     .filter((calle) => !estaDominada(calle))
@@ -567,8 +533,7 @@ export default function EvolucionMelilla() {
     );
 
   const porcentajeDominadas = porcentaje(
-    callesDominadas.length,
-    callesActivas.length
+    callesDominadas.length, callesActivas.length
   );
 
   const ultimosExamenes = datos.slice(-15);
@@ -586,30 +551,21 @@ export default function EvolucionMelilla() {
   const altoGrafica =
     alto - margenSuperior - margenInferior;
 
-  const puntos = ultimosExamenes.map(
-    (examen, i) => {
-      const x =
-        ultimosExamenes.length === 1
-          ? margenIzquierdo +
-            anchoGrafica / 2
-          : margenIzquierdo +
-            (i /
-              (ultimosExamenes.length - 1)) *
-              anchoGrafica;
+  const puntos = ultimosExamenes.map((examen, i) => {
+    const x =
+      ultimosExamenes.length === 1
+        ? margenIzquierdo + anchoGrafica / 2
+        : margenIzquierdo +
+          (i / (ultimosExamenes.length - 1)) *
+            anchoGrafica;
 
-      const y =
-        margenSuperior +
-        altoGrafica -
-        (Math.min(
-          10,
-          Math.max(0, examen.nota)
-        ) /
-          10) *
-          altoGrafica;
+    const y =
+      margenSuperior + altoGrafica -
+      (Math.min(10, Math.max(0, examen.nota)) / 10) *
+        altoGrafica;
 
-      return { x, y, examen };
-    }
-  );
+    return { x, y, examen };
+  });
 
   const linea = puntos
     .map((punto) => punto.x + "," + punto.y)
@@ -617,20 +573,17 @@ export default function EvolucionMelilla() {
 
   const area = puntos.length
     ? [
-        puntos[0].x +
-          "," +
+        puntos[0].x + "," +
           (margenSuperior + altoGrafica),
         linea,
-        puntos[puntos.length - 1].x +
-          "," +
+        puntos[puntos.length - 1].x + "," +
           (margenSuperior + altoGrafica),
       ].join(" ")
     : "";
 
-  const mejora =
-    totalExamenes >= 2
-      ? ultimaNota - datos[0].nota
-      : 0;
+  const mejora = totalExamenes >= 2
+    ? ultimaNota - datos[0].nota
+    : 0;
 
   const historial = [...datos].reverse();
 
@@ -648,12 +601,11 @@ export default function EvolucionMelilla() {
 
   const limiteErrores = totalPreguntas
     ? ((totalAciertos + totalErrores) /
-        totalPreguntas) *
-      100
+        totalPreguntas) * 100
     : 0;
 
-  if (cargando) {
-    return <p>Calculando tu evolución...</p>;
+  if (estadoNube === "cargando") {
+    return <p>Recuperando tu evolución personal...</p>;
   }
 
   return (
@@ -661,7 +613,6 @@ export default function EvolucionMelilla() {
 
       <div>
         <h2>Mi evolución</h2>
-
         <p>
           Descubre todo lo que has aprendido
           y cuánto has avanzado hacia tu plaza.
@@ -678,10 +629,7 @@ export default function EvolucionMelilla() {
           border: "1px solid " + dorado,
         }}
       >
-        <TrendingUp
-          size={45}
-          color="#e5c997"
-        />
+        <TrendingUp size={45} color="#e5c997" />
 
         <h2 style={{ color: "#e5c997" }}>
           Tu esfuerzo tiene recompensa
@@ -693,13 +641,35 @@ export default function EvolucionMelilla() {
         </p>
       </div>
 
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          padding: 16,
+          borderRadius: 12,
+          background: estadoNube === "error"
+            ? "#fff1f1"
+            : "#f5eddc",
+          color: estadoNube === "error" ? rojo : azul,
+          border: "1px solid " + dorado,
+        }}
+      >
+        <Cloud size={25} />
+
+        <span>
+          {estadoNube === "sincronizado"
+            ? "Tus estadísticas están conectadas a tu cuenta personal."
+            : mensajeNube}
+        </span>
+      </div>
+
       {mensaje && (
         <div
           role="alert"
           style={{
             background: "#fff1f1",
             color: rojo,
-            border: "1px solid #e8b5b5",
             borderRadius: 12,
             padding: 15,
           }}
@@ -714,7 +684,6 @@ export default function EvolucionMelilla() {
           style={{
             background: "#e5f5eb",
             color: verde,
-            border: "1px solid #a9d8b7",
             borderRadius: 12,
             padding: 15,
             display: "flex",
@@ -722,11 +691,7 @@ export default function EvolucionMelilla() {
             gap: 10,
           }}
         >
-          <CheckCircle2
-            size={24}
-            style={{ flexShrink: 0 }}
-          />
-
+          <CheckCircle2 size={24} />
           {exito}
         </div>
       )}
@@ -754,13 +719,9 @@ export default function EvolucionMelilla() {
               style={{
                 ...boton,
                 background:
-                  periodo === opcion.id
-                    ? azul
-                    : "#ffffff",
+                  periodo === opcion.id ? azul : "#ffffff",
                 color:
-                  periodo === opcion.id
-                    ? "#ffffff"
-                    : azul,
+                  periodo === opcion.id ? "#ffffff" : azul,
               }}
             >
               {opcion.texto}
@@ -768,16 +729,10 @@ export default function EvolucionMelilla() {
           ))}
         </div>
 
-        <p
-          style={{
-            fontSize: 12,
-            color: "#718096",
-          }}
-        >
-          El filtro afecta a los resultados de
-          los simulacros. El progreso de calles,
-          objetivos y logros muestra el historial
-          completo.
+        <p style={{ fontSize: 12, color: "#718096" }}>
+          El filtro afecta a los resultados de los
+          simulacros. El progreso de calles, objetivos
+          y logros muestra el historial completo.
         </p>
       </div>
 
@@ -795,32 +750,20 @@ export default function EvolucionMelilla() {
 
           <TarjetaDato
             titulo="Nota media"
-            valor={
-              totalExamenes ? nota(media) : "—"
-            }
+            valor={totalExamenes ? nota(media) : "—"}
             color={verde}
           />
 
           <TarjetaDato
             titulo="Mejor nota"
-            valor={
-              totalExamenes
-                ? nota(mejorNota)
-                : "—"
-            }
+            valor={totalExamenes ? nota(mejorNota) : "—"}
             color={dorado}
           />
 
           <TarjetaDato
             titulo="Última nota"
-            valor={
-              totalExamenes
-                ? nota(ultimaNota)
-                : "—"
-            }
-            color={
-              ultimaNota >= 5 ? verde : azul
-            }
+            valor={totalExamenes ? nota(ultimaNota) : "—"}
+            color={ultimaNota >= 5 ? verde : azul}
           />
 
           <TarjetaDato
@@ -860,8 +803,7 @@ export default function EvolucionMelilla() {
             }}
           >
             No tienes simulacros registrados
-            en este periodo. Cuando realices
-            alguno, aparecerán tus resultados.
+            en este periodo.
           </p>
         )}
       </div>
@@ -880,21 +822,13 @@ export default function EvolucionMelilla() {
               del periodo seleccionado.
             </p>
 
-            <div
-              style={{
-                width: "100%",
-                overflowX: "auto",
-              }}
-            >
+            <div style={{ width: "100%", overflowX: "auto" }}>
               <svg
                 viewBox={`0 0 ${ancho} ${alto}`}
                 width="100%"
                 role="img"
                 aria-label="Gráfica de evolución de notas"
-                style={{
-                  minWidth: 320,
-                  display: "block",
-                }}
+                style={{ minWidth: 320, display: "block" }}
               >
                 <defs>
                   <linearGradient
@@ -909,7 +843,6 @@ export default function EvolucionMelilla() {
                       stopColor={dorado}
                       stopOpacity="0.35"
                     />
-
                     <stop
                       offset="100%"
                       stopColor={dorado}
@@ -918,49 +851,40 @@ export default function EvolucionMelilla() {
                   </linearGradient>
                 </defs>
 
-                {[0, 2, 4, 6, 8, 10].map(
-                  (valor) => {
-                    const y =
-                      margenSuperior +
-                      altoGrafica -
-                      (valor / 10) * altoGrafica;
+                {[0, 2, 4, 6, 8, 10].map((valor) => {
+                  const y =
+                    margenSuperior + altoGrafica -
+                    (valor / 10) * altoGrafica;
 
-                    return (
-                      <g key={valor}>
-                        <line
-                          x1={margenIzquierdo}
-                          y1={y}
-                          x2={ancho - margenDerecho}
-                          y2={y}
-                          stroke="#e5e7eb"
-                          strokeDasharray="4 4"
-                        />
+                  return (
+                    <g key={valor}>
+                      <line
+                        x1={margenIzquierdo}
+                        y1={y}
+                        x2={ancho - margenDerecho}
+                        y2={y}
+                        stroke="#e5e7eb"
+                        strokeDasharray="4 4"
+                      />
 
-                        <text
-                          x={30}
-                          y={y + 4}
-                          textAnchor="end"
-                          fontSize="12"
-                          fill="#718096"
-                        >
-                          {valor}
-                        </text>
-                      </g>
-                    );
-                  }
-                )}
+                      <text
+                        x={30}
+                        y={y + 4}
+                        textAnchor="end"
+                        fontSize="12"
+                        fill="#718096"
+                      >
+                        {valor}
+                      </text>
+                    </g>
+                  );
+                })}
 
                 <line
                   x1={margenIzquierdo}
-                  y1={
-                    margenSuperior +
-                    altoGrafica / 2
-                  }
+                  y1={margenSuperior + altoGrafica / 2}
                   x2={ancho - margenDerecho}
-                  y2={
-                    margenSuperior +
-                    altoGrafica / 2
-                  }
+                  y2={margenSuperior + altoGrafica / 2}
                   stroke={verde}
                   strokeWidth="1.5"
                   strokeDasharray="6 5"
@@ -989,17 +913,13 @@ export default function EvolucionMelilla() {
                       cy={punto.y}
                       r="5"
                       fill={
-                        punto.examen.nota >= 5
-                          ? verde
-                          : rojo
+                        punto.examen.nota >= 5 ? verde : rojo
                       }
                       stroke="#ffffff"
                       strokeWidth="2"
                     >
                       <title>
-                        {formatoFecha(
-                          punto.examen.fecha
-                        )}
+                        {formatoFecha(punto.examen.fecha)}
                         {" — "}
                         {nota(punto.examen.nota)}
                       </title>
@@ -1024,9 +944,7 @@ export default function EvolucionMelilla() {
                       fill="#718096"
                     >
                       {datos.length -
-                        ultimosExamenes.length +
-                        i +
-                        1}
+                        ultimosExamenes.length + i + 1}
                     </text>
                   </g>
                 ))}
@@ -1040,8 +958,8 @@ export default function EvolucionMelilla() {
                 textAlign: "center",
               }}
             >
-              La línea verde discontinua
-              señala la nota de referencia de 5.
+              La línea verde discontinua señala
+              la nota de referencia de 5.
             </p>
 
             {totalExamenes >= 2 && (
@@ -1064,8 +982,7 @@ export default function EvolucionMelilla() {
                     fontSize: 28,
                     fontWeight: 800,
                     marginTop: 8,
-                    color:
-                      mejora >= 0 ? verde : rojo,
+                    color: mejora >= 0 ? verde : rojo,
                   }}
                 >
                   {mejora > 0 ? "+" : ""}
@@ -1076,8 +993,8 @@ export default function EvolucionMelilla() {
           </>
         ) : (
           <p style={{ color: "#718096" }}>
-            Tu gráfica aparecerá cuando
-            tengas simulacros registrados.
+            Tu gráfica aparecerá cuando tengas
+            simulacros registrados.
           </p>
         )}
       </div>
@@ -1126,12 +1043,7 @@ export default function EvolucionMelilla() {
                 justifyContent: "center",
               }}
             >
-              <strong
-                style={{
-                  fontSize: 34,
-                  color: azul,
-                }}
-              >
+              <strong style={{ fontSize: 34, color: azul }}>
                 {totalPreguntas
                   ? porcentajeAciertos + "%"
                   : "—"}
@@ -1249,13 +1161,9 @@ export default function EvolucionMelilla() {
 
           <p>
             Has dominado{" "}
-            <strong>
-              {callesDominadas.length}
-            </strong>
+            <strong>{callesDominadas.length}</strong>
             {" "}de las{" "}
-            <strong>
-              {callesActivas.length}
-            </strong>
+            <strong>{callesActivas.length}</strong>
             {" "}calles incluidas en el repaso.
           </p>
 
@@ -1275,12 +1183,11 @@ export default function EvolucionMelilla() {
           </p>
 
           <small style={{ color: "#718096" }}>
-            Una calle se considera dominada
-            cuando consigues tres aciertos
-            consecutivos en el repaso después
-            de tu último error registrado.
-            Las calles excluidas no cuentan
-            como dominadas ni como pendientes.
+            Una calle se considera dominada cuando
+            consigues tres aciertos consecutivos
+            después de tu último error registrado.
+            Las calles excluidas no cuentan como
+            dominadas ni como pendientes.
           </small>
         </div>
       </div>
@@ -1300,16 +1207,11 @@ export default function EvolucionMelilla() {
         ) : (
           <>
             <p style={{ color: "#718096" }}>
-              Prioriza las calles que más
-              veces has fallado.
+              Prioriza las calles que más veces
+              has fallado.
             </p>
 
-            <div
-              style={{
-                display: "grid",
-                gap: 10,
-              }}
-            >
+            <div style={{ display: "grid", gap: 10 }}>
               {callesVisibles.map((calle, i) => (
                 <div
                   key={calle.nombre}
@@ -1370,7 +1272,6 @@ export default function EvolucionMelilla() {
                     }}
                   >
                     {calle.errores}
-
                     <div style={{ fontSize: 11 }}>
                       Fallos o blancos
                     </div>
@@ -1381,9 +1282,7 @@ export default function EvolucionMelilla() {
 
             {callesPendientes.length > 10 && (
               <button
-                onClick={() =>
-                  setMostrarCalles(!mostrarCalles)
-                }
+                onClick={() => setMostrarCalles(!mostrarCalles)}
                 style={{
                   ...boton,
                   background: azul,
@@ -1408,8 +1307,8 @@ export default function EvolucionMelilla() {
         </h2>
 
         <p style={{ color: "#718096" }}>
-          Objetivos registrados en tu
-          calendario desde el primer día.
+          Objetivos registrados en tu calendario
+          desde el primer día.
         </p>
 
         <div style={cuadricula}>
@@ -1467,8 +1366,8 @@ export default function EvolucionMelilla() {
             lineHeight: 1.6,
           }}
         >
-          Puedes eliminar un simulacro si lo
-          has realizado por error o si no quieres
+          Puedes eliminar un simulacro si lo has
+          realizado por error o si no quieres
           conservarlo en tus estadísticas.
           El cambio también afectará al calendario
           y al repaso de errores.
@@ -1476,17 +1375,11 @@ export default function EvolucionMelilla() {
 
         {!historial.length ? (
           <p style={{ color: "#718096" }}>
-            No hay simulacros registrados
-            en este periodo.
+            No hay simulacros registrados en este periodo.
           </p>
         ) : (
           <>
-            <div
-              style={{
-                display: "grid",
-                gap: 12,
-              }}
-            >
+            <div style={{ display: "grid", gap: 12 }}>
               {historialVisible.map((examen) => (
                 <div
                   key={examen.id}
@@ -1527,15 +1420,11 @@ export default function EvolucionMelilla() {
                       >
                         {formatoFecha(examen.fecha)}
                         {" · "}
-                        {new Date(
-                          examen.fecha
-                        ).toLocaleTimeString(
-                          "es-ES",
-                          {
+                        {new Date(examen.fecha)
+                          .toLocaleTimeString("es-ES", {
                             hour: "2-digit",
                             minute: "2-digit",
-                          }
-                        )}
+                          })}
                         {" · "}
                         {examen.total} preguntas
                       </p>
@@ -1545,14 +1434,10 @@ export default function EvolucionMelilla() {
                       style={{
                         fontSize: 30,
                         fontWeight: 800,
-                        color:
-                          examen.nota >= 5
-                            ? verde
-                            : rojo,
+                        color: examen.nota >= 5 ? verde : rojo,
                       }}
                     >
                       {nota(examen.nota)}
-
                       <small
                         style={{
                           fontSize: 12,
@@ -1573,30 +1458,15 @@ export default function EvolucionMelilla() {
                       marginTop: 8,
                     }}
                   >
-                    <span
-                      style={{
-                        color: verde,
-                        fontWeight: 700,
-                      }}
-                    >
+                    <span style={{ color: verde, fontWeight: 700 }}>
                       {examen.aciertos} aciertos
                     </span>
 
-                    <span
-                      style={{
-                        color: rojo,
-                        fontWeight: 700,
-                      }}
-                    >
+                    <span style={{ color: rojo, fontWeight: 700 }}>
                       {examen.fallos} errores
                     </span>
 
-                    <span
-                      style={{
-                        color: dorado,
-                        fontWeight: 700,
-                      }}
-                    >
+                    <span style={{ color: dorado, fontWeight: 700 }}>
                       {examen.blancas} en blanco
                     </span>
                   </div>
@@ -1612,23 +1482,13 @@ export default function EvolucionMelilla() {
                     }}
                   >
                     <Clock size={16} />
-
-                    {formatoTiempo(
-                      examen.tiempoEmpleado
-                    )}
+                    {formatoTiempo(examen.tiempoEmpleado)}
                   </div>
 
                   <div style={{ marginTop: 14 }}>
                     <BarraProgreso
-                      valor={porcentaje(
-                        examen.aciertos,
-                        examen.total
-                      )}
-                      color={
-                        examen.nota >= 5
-                          ? verde
-                          : rojo
-                      }
+                      valor={porcentaje(examen.aciertos, examen.total)}
+                      color={examen.nota >= 5 ? verde : rojo}
                     />
                   </div>
 
@@ -1643,9 +1503,8 @@ export default function EvolucionMelilla() {
                   >
                     <button
                       type="button"
-                      onClick={() =>
-                        borrarSimulacro(examen.id)
-                      }
+                      disabled={bloqueado}
+                      onClick={() => void borrarSimulacro(examen.id)}
                       aria-label="Eliminar simulacro"
                       style={{
                         ...boton,
@@ -1656,10 +1515,13 @@ export default function EvolucionMelilla() {
                         alignItems: "center",
                         justifyContent: "center",
                         gap: 8,
+                        opacity: bloqueado ? 0.5 : 1,
                       }}
                     >
                       <Trash2 size={17} />
-                      Eliminar simulacro
+                      {ocupado
+                        ? "Guardando cambios..."
+                        : "Eliminar simulacro"}
                     </button>
                   </div>
                 </div>
@@ -1668,11 +1530,7 @@ export default function EvolucionMelilla() {
 
             {historial.length > 10 && (
               <button
-                onClick={() =>
-                  setMostrarHistorial(
-                    !mostrarHistorial
-                  )
-                }
+                onClick={() => setMostrarHistorial(!mostrarHistorial)}
                 style={{
                   ...boton,
                   background: azul,
@@ -1700,67 +1558,45 @@ export default function EvolucionMelilla() {
           {[
             {
               titulo: "El primer paso",
-              descripcion:
-                "Completar tu primer simulacro",
-              conseguido:
-                simulacros.length >= 1,
+              descripcion: "Completar tu primer simulacro",
+              conseguido: simulacros.length >= 1,
             },
             {
               titulo: "Constancia",
-              descripcion:
-                "Completar 10 simulacros",
-              conseguido:
-                simulacros.length >= 10,
+              descripcion: "Completar 10 simulacros",
+              conseguido: simulacros.length >= 10,
             },
             {
               titulo: "Superación",
-              descripcion:
-                "Conseguir una nota de 5 o más",
-              conseguido:
-                simulacros.some(
-                  (e) => e.nota >= 5
-                ),
+              descripcion: "Conseguir una nota de 5 o más",
+              conseguido: simulacros.some((e) => e.nota >= 5),
             },
             {
               titulo: "Casi perfecto",
-              descripcion:
-                "Conseguir una nota de 9 o más",
-              conseguido:
-                simulacros.some(
-                  (e) => e.nota >= 9
-                ),
+              descripcion: "Conseguir una nota de 9 o más",
+              conseguido: simulacros.some((e) => e.nota >= 9),
             },
             {
               titulo: "Impecable",
-              descripcion:
-                "Acertar todas las preguntas",
-              conseguido:
-                simulacros.some(
-                  (e) =>
-                    e.total > 0 &&
-                    e.aciertos === e.total
-                ),
+              descripcion: "Acertar todas las preguntas",
+              conseguido: simulacros.some(
+                (e) => e.total > 0 && e.aciertos === e.total
+              ),
             },
             {
               titulo: "Conociendo Melilla",
-              descripcion:
-                "Acertar 100 calles diferentes",
-              conseguido:
-                callesAcertadas.length >= 100,
+              descripcion: "Acertar 100 calles diferentes",
+              conseguido: callesAcertadas.length >= 100,
             },
             {
               titulo: "Aprender de los errores",
-              descripcion:
-                "Dominar 25 calles en el repaso",
-              conseguido:
-                callesDominadas.length >= 25,
+              descripcion: "Dominar 25 calles en el repaso",
+              conseguido: callesDominadas.length >= 25,
             },
             {
               titulo: "Disciplina",
-              descripcion:
-                "Completar 20 objetivos",
-              conseguido:
-                objetivosCompletados >= 20,
+              descripcion: "Completar 20 objetivos",
+              conseguido: objetivosCompletados >= 20,
             },
           ].map((logro) => (
             <div
@@ -1779,23 +1615,14 @@ export default function EvolucionMelilla() {
             >
               <Trophy
                 size={33}
-                color={
-                  logro.conseguido
-                    ? dorado
-                    : "#b8bec5"
-                }
+                color={logro.conseguido ? dorado : "#b8bec5"}
               />
 
               <h4 style={{ margin: "10px 0" }}>
                 {logro.titulo}
               </h4>
 
-              <p
-                style={{
-                  fontSize: 12,
-                  color: "#718096",
-                }}
-              >
+              <p style={{ fontSize: 12, color: "#718096" }}>
                 {logro.descripcion}
               </p>
 
@@ -1805,9 +1632,7 @@ export default function EvolucionMelilla() {
                   justifyContent: "center",
                   alignItems: "center",
                   gap: 5,
-                  color: logro.conseguido
-                    ? verde
-                    : "#718096",
+                  color: logro.conseguido ? verde : "#718096",
                   fontSize: 12,
                   fontWeight: 700,
                 }}
@@ -1835,14 +1660,9 @@ export default function EvolucionMelilla() {
           border: "1px solid " + dorado,
         }}
       >
-        <Heart
-          size={35}
-          color="#e5c997"
-        />
+        <Heart size={35} color="#e5c997" />
 
-        <h2>
-          Estoy orgullosa de ti
-        </h2>
+        <h2>Estoy orgullosa de ti</h2>
 
         <p
           style={{
@@ -1851,17 +1671,14 @@ export default function EvolucionMelilla() {
             margin: "15px auto",
           }}
         >
-          No olvides mirar atrás de vez
-          en cuando, para recordar todo
-          lo que has conseguido.
-          Cada esfuerzo, cada error y cada
-          pequeño avance forman parte
-          del camino hacia tu sueño.
+          No olvides mirar atrás de vez en cuando,
+          para recordar todo lo que has conseguido.
+          Cada esfuerzo, cada error y cada pequeño
+          avance forman parte del camino hacia tu sueño.
         </p>
 
         <p>
-          Confía en ti tanto como
-          yo confío en ti.
+          Confía en ti tanto como yo confío en ti.
         </p>
 
         <h3>
@@ -1887,7 +1704,7 @@ export default function EvolucionMelilla() {
         }}
       >
         Las estadísticas se calculan a partir
-        de los datos guardados en este navegador.
+        de los datos de tu cuenta personal.
         No representan una calificación oficial
         de la oposición.
       </small>
