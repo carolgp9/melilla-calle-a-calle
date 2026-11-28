@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { GeoJSON, useMap } from "react-leaflet";
 import L from "leaflet";
 
@@ -11,6 +11,45 @@ import type {
 } from "geojson";
 
 let mapaGuardado: FeatureCollection | null = null;
+
+let descargaMapa: Promise<FeatureCollection> | null = null;
+
+function cargarMapa(): Promise<FeatureCollection> {
+  if (mapaGuardado) {
+    return Promise.resolve(mapaGuardado);
+  }
+
+  if (!descargaMapa) {
+    descargaMapa = fetch("/mapa-melilla.geojson")
+      .then((respuesta) => {
+        if (!respuesta.ok) {
+          throw new Error(
+            "No se pudo cargar el mapa"
+          );
+        }
+
+        return respuesta.json();
+      })
+      .then((geojson: FeatureCollection) => {
+        if (
+          geojson.type !== "FeatureCollection" ||
+          !Array.isArray(geojson.features)
+        ) {
+          throw new Error("Mapa no válido");
+        }
+
+        mapaGuardado = geojson;
+
+        return geojson;
+      })
+      .catch((error) => {
+        descargaMapa = null;
+        throw error;
+      });
+  }
+
+  return descargaMapa;
+}
 
 function estilo(feature?: Feature): L.PathOptions {
   const capa = feature?.properties?.capa || "";
@@ -184,65 +223,70 @@ function estilo(feature?: Feature): L.PathOptions {
   };
 }
 
+function estiloBordeCarretera(
+  feature?: Feature
+): L.PathOptions {
+  const base = estilo(feature);
+
+  return {
+    ...base,
+    color: "#c7c1b6",
+    weight: (base.weight || 3) + 1.5,
+    interactive: false,
+  };
+}
+
 export default function MapaBase() {
   const mapa = useMap();
 
   const [datos, setDatos] =
-    useState<FeatureCollection | null>(
-      mapaGuardado
-    );
+    useState<FeatureCollection | null>(null);
+
+  const [mapaPreparado, setMapaPreparado] =
+    useState<L.Map | null>(null);
 
   const [error, setError] = useState(false);
+
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     let activo = true;
 
-    if (!mapa.getPane("cartografiaBase")) {
-      const pane = mapa.createPane(
-        "cartografiaBase"
-      );
+    setError(false);
+
+    try {
+      let pane = mapa.getPane("cartografiaBase");
+
+      if (!pane) {
+        pane = mapa.createPane("cartografiaBase");
+      }
 
       pane.style.zIndex = "250";
       pane.style.pointerEvents = "none";
-    }
 
-    if (mapaGuardado) {
-      setDatos(mapaGuardado);
-    } else {
-      fetch("/mapa-melilla.geojson")
-        .then((respuesta) => {
-          if (!respuesta.ok) {
-            throw new Error(
-              "No se pudo cargar el mapa"
-            );
-          }
+      setMapaPreparado(mapa);
 
-          return respuesta.json();
-        })
-        .then((geojson: FeatureCollection) => {
-          if (
-            geojson.type !== "FeatureCollection"
-          ) {
-            throw new Error("Mapa no válido");
-          }
+      cargarMapa()
+        .then((geojson) => {
+          if (!activo) return;
 
-          mapaGuardado = geojson;
-
-          if (activo) {
-            setDatos(geojson);
-          }
+          setDatos(geojson);
         })
         .catch(() => {
-          if (activo) {
-            setError(true);
-          }
+          if (!activo) return;
+
+          setError(true);
         });
+    } catch {
+      if (activo) {
+        setError(true);
+      }
     }
 
     return () => {
       activo = false;
     };
-  }, [mapa]);
+  }, [mapa, intento]);
 
   useEffect(() => {
     const atribucion =
@@ -260,6 +304,27 @@ export default function MapaBase() {
   }, [mapa]);
 
   useEffect(() => {
+    if (
+      !datos ||
+      mapaPreparado !== mapa ||
+      error
+    ) {
+      return;
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      mapa.invalidateSize({
+        pan: false,
+        animate: false,
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [datos, mapaPreparado, mapa, error]);
+
+  useEffect(() => {
     if (!error) return;
 
     const aviso = new L.Control({
@@ -270,10 +335,44 @@ export default function MapaBase() {
       const div = L.DomUtil.create("div");
 
       div.style.background = "white";
-      div.style.padding = "10px";
+      div.style.padding = "12px";
       div.style.color = "#b84444";
-      div.textContent =
+      div.style.borderRadius = "8px";
+      div.style.border = "1px solid #b4955d";
+      div.style.maxWidth = "200px";
+
+      const texto = L.DomUtil.create(
+        "div",
+        "",
+        div
+      );
+
+      texto.textContent =
         "No se pudo cargar el mapa base.";
+
+      const boton = L.DomUtil.create(
+        "button",
+        "",
+        div
+      );
+
+      boton.type = "button";
+      boton.textContent = "Reintentar";
+
+      boton.style.marginTop = "8px";
+      boton.style.background = "#142b40";
+      boton.style.color = "white";
+      boton.style.border = "1px solid #b4955d";
+      boton.style.borderRadius = "6px";
+      boton.style.padding = "7px 12px";
+      boton.style.cursor = "pointer";
+
+      boton.onclick = () => {
+        setIntento((anterior) => anterior + 1);
+      };
+
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
 
       return div;
     };
@@ -285,66 +384,75 @@ export default function MapaBase() {
     };
   }, [error, mapa]);
 
-  if (!datos) return null;
+  const capas = useMemo(() => {
+    if (!datos) return null;
 
-  const superficies: FeatureCollection = {
-    type: "FeatureCollection",
-    features: datos.features.filter(
-      (f) =>
-        f.properties?.capa !== "roads" &&
-        f.properties?.capa !== "buildings_a"
-    ),
-  };
+    const superficies: FeatureCollection = {
+      type: "FeatureCollection",
+      features: datos.features.filter(
+        (f) =>
+          f.properties?.capa !== "roads" &&
+          f.properties?.capa !== "buildings_a"
+      ),
+    };
 
-  const edificios: FeatureCollection = {
-    type: "FeatureCollection",
-    features: datos.features.filter(
-      (f) =>
-        f.properties?.capa === "buildings_a"
-    ),
-  };
+    const edificios: FeatureCollection = {
+      type: "FeatureCollection",
+      features: datos.features.filter(
+        (f) =>
+          f.properties?.capa === "buildings_a"
+      ),
+    };
 
-  const carreteras: FeatureCollection = {
-    type: "FeatureCollection",
-    features: datos.features.filter(
-      (f) =>
-        f.properties?.capa === "roads"
-    ),
-  };
+    const carreteras: FeatureCollection = {
+      type: "FeatureCollection",
+      features: datos.features.filter(
+        (f) =>
+          f.properties?.capa === "roads"
+      ),
+    };
+
+    return {
+      superficies,
+      edificios,
+      carreteras,
+    };
+  }, [datos]);
+
+  if (
+    !capas ||
+    error ||
+    mapaPreparado !== mapa ||
+    !mapa.getPane("cartografiaBase")
+  ) {
+    return null;
+  }
 
   return (
     <>
       <GeoJSON
-        data={superficies}
+        data={capas.superficies}
         style={estilo}
         pane="cartografiaBase"
         interactive={false}
       />
 
       <GeoJSON
-        data={edificios}
+        data={capas.edificios}
         style={estilo}
         pane="cartografiaBase"
         interactive={false}
       />
 
       <GeoJSON
-        data={carreteras}
+        data={capas.carreteras}
         pane="cartografiaBase"
         interactive={false}
-        style={(feature) => {
-          const base = estilo(feature);
-
-          return {
-            ...base,
-            color: "#c7c1b6",
-            weight: (base.weight || 3) + 1.5,
-          };
-        }}
+        style={estiloBordeCarretera}
       />
 
       <GeoJSON
-        data={carreteras}
+        data={capas.carreteras}
         style={estilo}
         pane="cartografiaBase"
         interactive={false}
