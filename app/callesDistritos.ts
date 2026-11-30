@@ -6822,3 +6822,27 @@ for (const [barrioId, nombre, ...alternativas] of equivalenciasRevision2) {
     }
   }
 }
+
+const equivalenciasRevisionFinal: string[][] = [
+  ["1.2", "Calle Artillero Laureado Fco. Mas Aznar (peatonal)", "Calle Artillero Laureado Francisco Mas Aznar"],
+  ["2.1", "Calle Abdelkader Ben Hach Tieb", "Calle Abdelkader"],
+  ["2.3", "Pasadizo de Villafañas", "Pasaje Villafañas"],
+  ["6.1", "Calle Maestro Ángel Pérez García", "Calle Maestro Angel Perez"],
+  ["8.3", "Calle Vía Francesa", "Camino Via Francesa"],
+  ["8.5", "Glorieta General Fernandez Capalleja", "Calle General Fernandez Capalleja"]
+];
+
+for (const [barrioId, nombre, ...alternativas] of equivalenciasRevisionFinal) {
+  const calles = callesDistritos[barrioId] || [];
+
+  for (const calle of calles) {
+    if (calle.nombre === nombre) {
+      calle.nombresMapa = Array.from(
+        new Set([
+          ...calle.nombresMapa,
+          ...alternativas
+        ])
+      );
+    }
+  }
+}
