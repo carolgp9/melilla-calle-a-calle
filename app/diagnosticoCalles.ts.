@@ -1,0 +1,60 @@
+
+import { cargarCalles } from "./calles";
+import { callesDistritos } from "./callesDistritos";
+
+function normalizar(texto: string) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[.,;:]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function diagnosticoCalles() {
+  const mapa = await cargarCalles();
+
+  const disponibles = new Set(
+    mapa
+      .filter(c => c.trazados.some(t =>
+        t.length >= 2 &&
+        t.every(p =>
+          Number.isFinite(p[0]) &&
+          Number.isFinite(p[1])
+        )
+      ))
+      .map(c => normalizar(c.nombre))
+  );
+
+  const pendientes = [];
+  let total = 0;
+  let localizadas = 0;
+
+  for (const [barrio, calles] of Object.entries(callesDistritos)) {
+    for (const calle of calles) {
+      total++;
+
+      const nombres = [
+        calle.nombre,
+        ...calle.nombresMapa
+      ];
+
+      if (nombres.some(n => disponibles.has(normalizar(n)))) {
+        localizadas++;
+      } else {
+        pendientes.push({
+          barrio,
+          calle: calle.nombre
+        });
+      }
+    }
+  }
+
+  return {
+    total,
+    localizadas,
+    sinLocalizar: pendientes.length,
+    pendientes
+  };
+}
