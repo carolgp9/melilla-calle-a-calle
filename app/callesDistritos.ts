@@ -6793,3 +6793,32 @@ for (const [barrioId, nombre, ...alternativas] of equivalenciasGlobales) {
     }
   }
 }
+
+const equivalenciasRevision2: string[][] = [
+  ["4.3", "Calle Keifas o Haifas", "Calle Haifa"],
+  ["5.3", "Calle Jaime Ferrán", "Calle Jaime Ferranz"],
+  ["6.1", "Paseo Mmo. Acde. Rafael Ginel Cañamaque", "Paseo Marítimo Alcalde Rafael Ginel"],
+  ["6.2", "Calle Mariño Rivera", "Calle Marino de Rivera"],
+  ["8.7", "Calle Camino Ciudad Málaga", "Camino Ciudad de Malaga"],
+  ["8.8", "Calle Carlota O'neil del Lamo", "Calle Carlota O'Neill de Lamo"],
+  ["8.8", "Calle la Cometa", "Calle de la Cometa"],
+  ["8.8", "Calle “a” de la Ctra. de Farhana", "Calle Farhana A"],
+  ["8.8", "Calle “b” de la Ctra. de Farhana", "Calle Farhana B"],
+  ["8.8", "Calle “c” de la Ctra. de Farhana", "Calle Farhana C"],
+  ["8.8", "Calle “d” de la Ctra. de Farhana", "Calle Farhana D"]
+];
+
+for (const [barrioId, nombre, ...alternativas] of equivalenciasRevision2) {
+  const calles = callesDistritos[barrioId] || [];
+
+  for (const calle of calles) {
+    if (calle.nombre === nombre) {
+      calle.nombresMapa = Array.from(
+        new Set([
+          ...calle.nombresMapa,
+          ...alternativas
+        ])
+      );
+    }
+  }
+}
