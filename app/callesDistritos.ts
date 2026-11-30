@@ -21,7 +21,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Florentina",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de la Florentina"
+      ],
       "referencia": "3",
       "textoAcademia": "FLORENTINA",
       "tipo": "CALLE"
@@ -46,7 +48,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Maestranza",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de la Maestranza"
+      ],
       "referencia": "6",
       "textoAcademia": "MAESTRANZA",
       "tipo": "CALLE"
@@ -76,7 +80,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de Doña Adriana",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Doña Adriana"
+      ],
       "referencia": "10",
       "textoAcademia": "PZA. DE DOÑA ADRIANA",
       "tipo": "PLAZA"
@@ -90,14 +96,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de la Parada",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza de la Parada"
+      ],
       "referencia": "12",
       "textoAcademia": "PZA. DE LA PARADA",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza del Veedor",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza del Veedor"
+      ],
       "referencia": "13",
       "textoAcademia": "PZA. DEL VEEDOR",
       "tipo": "PLAZA"
@@ -138,7 +148,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Soledad",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Soledad"
+      ],
       "referencia": "18",
       "textoAcademia": "SOLEDAD",
       "tipo": "CALLE"
@@ -152,7 +164,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón del Moro",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón del Moro"
+      ],
       "referencia": "*",
       "textoAcademia": "DEL MORO",
       "tipo": "CALLEJÓN"
@@ -178,7 +192,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Avenida del General Macías",
       "nombresMapa": [
-        "Avenida del General Macias"
+        "Avenida del General Macias",
+        "Avenida General Macías"
       ],
       "referencia": "22",
       "textoAcademia": "AVDA. DEL GENERAL MACÍAS",
@@ -231,7 +246,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Fuerte de San Carlos",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Fuerte de San Carlos"
+      ],
       "referencia": "28",
       "textoAcademia": "FUERTE DE SAN CARLOS",
       "tipo": "CALLE"
@@ -247,14 +264,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de la Aviación Española",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Aviacion Española"
+      ],
       "referencia": "30",
       "textoAcademia": "PZA. DE LA AVIACIÓN ESPAÑOLA",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Calle Ingeniero Juan Caballero y Arigorri",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Ingeniero Juan Caballero y Arigorri"
+      ],
       "referencia": "31",
       "textoAcademia": "INGENIERO JUAN CABALLERO Y ARIGORRI",
       "tipo": "CALLE"
@@ -287,7 +308,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Ingeniero Miguel de Perea",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza del Ingeniero Miguel de Perea"
+      ],
       "referencia": "35",
       "textoAcademia": "PZA. INGENIERO MIGUEL DE PEREA",
       "tipo": "PLAZA"
@@ -310,7 +333,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Teniente Aguilar de Mera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Teniente Aguilar de Mera"
+      ],
       "referencia": "38",
       "textoAcademia": "TENIENTE AGUILAR DE MERA",
       "tipo": "CALLE"
@@ -333,21 +358,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "1.3": [
     {
       "nombre": "Calle Antonio Machado",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Antonio Machado"
+      ],
       "referencia": "39",
       "textoAcademia": "ANTONIO MACHADO",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Blas de Otero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Blas de Otero"
+      ],
       "referencia": "40",
       "textoAcademia": "BLAS DE OTERO",
       "tipo": "CALLE"
     },
     {
       "nombre": "Avenida Cándido Lobera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida Candido Lobera"
+      ],
       "referencia": "41",
       "textoAcademia": "CÁNDIDO LOBERA",
       "tipo": "AVENIDA"
@@ -372,42 +403,54 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Emilio Prados",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Emilio Prados"
+      ],
       "referencia": "44",
       "textoAcademia": "EMILIO PRADOS",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Federico García Lorca",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Federico Garcia Lorca"
+      ],
       "referencia": "45",
       "textoAcademia": "FEDERICO GARCÍA LORCA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Gabriel Celaya",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Gabriel Celaya"
+      ],
       "referencia": "46",
       "textoAcademia": "GABRIEL CELAYA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Gerardo Diego",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Gerardo Diego"
+      ],
       "referencia": "47",
       "textoAcademia": "GERARDO DIEGO",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Jorge Guillén",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Jorge Guillen"
+      ],
       "referencia": "48",
       "textoAcademia": "JORGE GUILLÉN",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle José Bergamín",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Jose Bergamin"
+      ],
       "referencia": "49",
       "textoAcademia": "JOSÉ BERGAMÍN",
       "tipo": "CALLE"
@@ -430,14 +473,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle León Felipe",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Leon Felipe"
+      ],
       "referencia": "52",
       "textoAcademia": "LEÓN FELIPE",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Luis Cernuda",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Luis Cernuda"
+      ],
       "referencia": "53",
       "textoAcademia": "LUIS CERNUDA",
       "tipo": "CALLE"
@@ -453,7 +500,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Martín Galindo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Martin Galindo"
+      ],
       "referencia": "55",
       "textoAcademia": "MARTÍN GALINDO",
       "tipo": "CALLE"
@@ -478,14 +527,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Pedro Salinas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pedro Salinas"
+      ],
       "referencia": "58",
       "textoAcademia": "PEDRO SALINAS",
       "tipo": "CALLE"
     },
     {
       "nombre": "Plaza de la Novela",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza de la Novela"
+      ],
       "referencia": "59",
       "textoAcademia": "PZA. DE LA NOVELA",
       "tipo": "PLAZA"
@@ -522,7 +575,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Rafael Alberti",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rafael Alberti"
+      ],
       "referencia": "64",
       "textoAcademia": "RAFAEL ALBERTI",
       "tipo": "CALLE"
@@ -545,7 +600,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Rubén Darío",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Ruben Dario"
+      ],
       "referencia": "68",
       "textoAcademia": "RUBÉN DARÍO",
       "tipo": "CALLE"
@@ -568,7 +625,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Teniente Marín Astigarraga",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Teniente Marin Astigarraga"
+      ],
       "referencia": "71",
       "textoAcademia": "TENIENTE MARÍN ASTIGARRAGA",
       "tipo": "CALLE"
@@ -618,7 +677,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Ejército Español",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Ejercito Español"
+      ],
       "referencia": "77",
       "textoAcademia": "EJÉRCITO ESPAÑOL",
       "tipo": "CALLE"
@@ -659,7 +720,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle General Prim",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle General Prim"
+      ],
       "referencia": "82",
       "textoAcademia": "GENERAL PRIM",
       "tipo": "CALLE"
@@ -700,7 +763,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Comandante Benítez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Comandante Benitez"
+      ],
       "referencia": "87",
       "textoAcademia": "PZA. COMANDANTE BENÍTEZ",
       "tipo": "PLAZA"
@@ -708,7 +773,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Plaza de España",
       "nombresMapa": [
-        "Plaza de España"
+        "Plaza de España",
+        "Plaza España"
       ],
       "referencia": "88",
       "textoAcademia": "PZA. DE ESPAÑA",
@@ -725,14 +791,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Menéndez Pelayo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Menendez Pelayo"
+      ],
       "referencia": "90",
       "textoAcademia": "PZA. MENÉNDEZ PELAYO",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza de Torres Quevedo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Torres Quevedo"
+      ],
       "referencia": "91",
       "textoAcademia": "PZA. DE TORRES QUEVEDO",
       "tipo": "PLAZA"
@@ -777,7 +847,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Alférez Guerrero Romero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alferez Guerrero Romero"
+      ],
       "referencia": "96",
       "textoAcademia": "ALFÉREZ GUERRERO ROMERO",
       "tipo": "CALLE"
@@ -793,7 +865,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Antonio Calduch",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Antonio Calduch"
+      ],
       "referencia": "98",
       "textoAcademia": "ANTONIO CALDUCH",
       "tipo": "CALLE"
@@ -809,7 +883,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Avenida Reyes Católicos",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida Reyes Catolicos"
+      ],
       "referencia": "100",
       "textoAcademia": "AVDA. REYES CATÓLICOS",
       "tipo": "AVENIDA"
@@ -870,21 +946,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Hermanos Peñuelas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Hermanos Peñuelas"
+      ],
       "referencia": "107",
       "textoAcademia": "HERMANOS PEÑUELAS",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Ildefonso Infantes",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Ildefonso Infantes"
+      ],
       "referencia": "108",
       "textoAcademia": "ILDEFONSO INFANTES",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Infantería",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Infanteria"
+      ],
       "referencia": "109",
       "textoAcademia": "INFANTERÍA",
       "tipo": "CALLE"
@@ -945,7 +1027,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Muñoz Torreros",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Muñoz Torreros"
+      ],
       "referencia": "116",
       "textoAcademia": "MUÑOZ TORREROS",
       "tipo": "CALLE"
@@ -961,21 +1045,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Primero de Mayo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Primero de Mayo"
+      ],
       "referencia": "118",
       "textoAcademia": "PZA. PRIMERO DE MAYO",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza Ramón y Cajal",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Ramon y Cajal"
+      ],
       "referencia": "119",
       "textoAcademia": "PZA. RAMÓN Y CAJAL",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza San Juan Bautista de la Salle",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza San Juan Bautista de la Salle"
+      ],
       "referencia": "120",
       "textoAcademia": "PZA. SAN JUAN BAUTISTA DE LA SALLE",
       "tipo": "PLAZA"
@@ -989,21 +1079,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Sancho Dávila",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Sancho Davila"
+      ],
       "referencia": "122",
       "textoAcademia": "SANCHO DÁVILA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Seijas Lozano",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Seijas Lozano"
+      ],
       "referencia": "123",
       "textoAcademia": "SEIJAS LOZANO",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Sor Alegría",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Sor Alegria"
+      ],
       "referencia": "124",
       "textoAcademia": "SOR ALEGRÍA",
       "tipo": "CALLE"
@@ -1019,14 +1115,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Vara del Rey",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Vara del Rey"
+      ],
       "referencia": "126",
       "textoAcademia": "VARA DEL REY",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Zabala y Gallardo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Zabala y Gallardo"
+      ],
       "referencia": "127",
       "textoAcademia": "ZABALA Y GALLARDO",
       "tipo": "CALLE"
@@ -1128,7 +1228,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Doctor Rodríguez Portillo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Doctor Rodriguez Portillo"
+      ],
       "referencia": "137",
       "textoAcademia": "DOCTOR RODRÍGUEZ PORTILLO",
       "tipo": "CALLE"
@@ -1144,7 +1246,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Hernando de Zafra",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Hernando de Zafra"
+      ],
       "referencia": "139",
       "textoAcademia": "HERNANDO DE ZAFRA",
       "tipo": "CALLE"
@@ -1167,7 +1271,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Poeta Zorrilla",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Poeta Zorrilla"
+      ],
       "referencia": "142",
       "textoAcademia": "POETA ZORRILLA",
       "tipo": "CALLE"
@@ -1183,7 +1289,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Teniente Pérez Álvarez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Teniente Perez Alvarez"
+      ],
       "referencia": "144",
       "textoAcademia": "TENIENTE PÉREZ ÁLVAREZ",
       "tipo": "CALLE"
@@ -1201,21 +1309,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "3": [
     {
       "nombre": "Callejón Aceitero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón Aceitero"
+      ],
       "referencia": "146",
       "textoAcademia": "Aceitero",
       "tipo": "CALLEJÓN"
     },
     {
       "nombre": "Calle Alcaide Pedro Venegas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alcaide Pedro Venegas"
+      ],
       "referencia": "147",
       "textoAcademia": "Alcaide Pedro Venegas",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Alicante",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alicante"
+      ],
       "referencia": "148",
       "textoAcademia": "Alicante",
       "tipo": "CALLE"
@@ -1231,14 +1345,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Avenida de Castelar",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida Castelar"
+      ],
       "referencia": "150",
       "textoAcademia": "Avenida de Castelar",
       "tipo": "AVENIDA"
     },
     {
       "nombre": "Calle Bernardino de Mendoza",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Bernardino de Mendoza"
+      ],
       "referencia": "151",
       "textoAcademia": "Bernardino de Mendoza",
       "tipo": "CALLE"
@@ -1254,7 +1372,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Cánovas del Castillo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Canovas del Castillo"
+      ],
       "referencia": "153",
       "textoAcademia": "Cánovas del Castillo",
       "tipo": "CALLE"
@@ -1288,7 +1408,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Curruquero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón Curruquero"
+      ],
       "referencia": "157",
       "textoAcademia": "Curruquero",
       "tipo": "CALLEJÓN"
@@ -1365,14 +1487,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Pepe Matías",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón Pepe Matias"
+      ],
       "referencia": "166",
       "textoAcademia": "Pepe Matías",
       "tipo": "CALLEJÓN"
     },
     {
       "nombre": "Plaza de Córdoba",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Córdoba"
+      ],
       "referencia": "167",
       "textoAcademia": "Plaza de Córdoba",
       "tipo": "PLAZA"
@@ -1386,14 +1512,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de Gerona",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Gerona"
+      ],
       "referencia": "169",
       "textoAcademia": "Plaza de Gerona",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza de Jaén",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Jaén"
+      ],
       "referencia": "170",
       "textoAcademia": "Plaza de Jaén",
       "tipo": "PLAZA"
@@ -1427,7 +1557,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Villalba y Angulo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Villalba y Angulo"
+      ],
       "referencia": "175",
       "textoAcademia": "Villalba y Angulo",
       "tipo": "CALLE"
@@ -1436,28 +1568,36 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "4.1": [
     {
       "nombre": "Calle Canteras del Carmen",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Canteras del Carmen"
+      ],
       "referencia": "176",
       "textoAcademia": "CANTERAS DEL CARMEN",
       "tipo": "CALLE"
     },
     {
       "nombre": "Carretera Horcas Coloradas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Carretera Horcas Coloradas"
+      ],
       "referencia": "177",
       "textoAcademia": "HORCAS COLORADAS",
       "tipo": "CARRETERA"
     },
     {
       "nombre": "Calle Hermana Eucaristía",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Hermana Eucaristia"
+      ],
       "referencia": "178",
       "textoAcademia": "HERMANA EUCARISTÍA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Isla del Congreso",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Isla del Congreso"
+      ],
       "referencia": "179",
       "textoAcademia": "ISLA DEL CONGRESO",
       "tipo": "CALLE"
@@ -1480,14 +1620,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de los Ríos",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza de los Rios"
+      ],
       "referencia": "182",
       "textoAcademia": "PLAZA DE LOS RÍOS",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Calle Río Adaja",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Adaja"
+      ],
       "referencia": "183",
       "textoAcademia": "RÍO ADAJA",
       "tipo": "CALLE"
@@ -1503,21 +1647,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Darro",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Darro"
+      ],
       "referencia": "185",
       "textoAcademia": "RÍO DARRO",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Río Deva",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Deva"
+      ],
       "referencia": "186",
       "textoAcademia": "RÍO DEVA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Río Duero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Duero"
+      ],
       "referencia": "187",
       "textoAcademia": "RÍO DUERO",
       "tipo": "CALLE"
@@ -1560,7 +1710,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Guadalete",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Guadalete"
+      ],
       "referencia": "192",
       "textoAcademia": "RÍO GUADALETE",
       "tipo": "CALLE"
@@ -1594,14 +1746,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Guadiana",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Guadiana"
+      ],
       "referencia": "196",
       "textoAcademia": "RÍO GUADIANA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Río Jarama",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Jarama"
+      ],
       "referencia": "197",
       "textoAcademia": "RÍO JARAMA",
       "tipo": "CALLE"
@@ -1626,14 +1782,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Miera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Miera"
+      ],
       "referencia": "200",
       "textoAcademia": "RÍO MIERA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Río Mijares",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Mijares"
+      ],
       "referencia": "201",
       "textoAcademia": "RÍO MIJARES",
       "tipo": "CALLE"
@@ -1675,14 +1835,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Odiel",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Odiel"
+      ],
       "referencia": "206",
       "textoAcademia": "RÍO ODIEL",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Río Pas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Pas"
+      ],
       "referencia": "207",
       "textoAcademia": "RÍO PAS",
       "tipo": "CALLE"
@@ -1698,7 +1862,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Salor",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Salor"
+      ],
       "referencia": "209",
       "textoAcademia": "RÍO SALOR",
       "tipo": "CALLE"
@@ -1732,14 +1898,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Río Sil",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Sil"
+      ],
       "referencia": "213",
       "textoAcademia": "RÍO SIL",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Río Tajo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Rio Tajo"
+      ],
       "referencia": "214",
       "textoAcademia": "RÍO TAJO",
       "tipo": "CALLE"
@@ -1782,7 +1952,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Río Viar",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón Rio Viar"
+      ],
       "referencia": "219",
       "textoAcademia": "RÍO VIAR",
       "tipo": "CALLEJÓN"
@@ -1791,7 +1963,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "4.2": [
     {
       "nombre": "Calle Álfereces Díaz Otero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alfereces Diaz Otero"
+      ],
       "referencia": "220",
       "textoAcademia": "ÁLFERECES DÍAZ OTERO",
       "tipo": "CALLE"
@@ -1825,7 +1999,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Blas de Trinchería",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Blas de Trincheria"
+      ],
       "referencia": "224",
       "textoAcademia": "BLAS DE TRINCHERÍA",
       "tipo": "CALLE"
@@ -1862,7 +2038,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Cabo de Rosas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón Cabo de Rosas"
+      ],
       "referencia": "229",
       "textoAcademia": "CABO DE ROSAS",
       "tipo": "CALLEJÓN"
@@ -1871,7 +2049,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
       "nombre": "Carretera del Polvorín",
       "nombresMapa": [
         "Carretera del Polvorin",
-        "Carretera del Polvorín"
+        "Carretera del Polvorín",
+        "Carretera Polvorin"
       ],
       "referencia": "230",
       "textoAcademia": "CTRA. DEL POLVORÍN",
@@ -1879,7 +2058,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Dolores Carmona Román",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Dolores Carmona Roman"
+      ],
       "referencia": "231",
       "textoAcademia": "DOLORES CARMONA ROMÁN",
       "tipo": "CALLE"
@@ -1895,7 +2076,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Cuesta de la Viña",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Cuesta de la Viña"
+      ],
       "referencia": "233",
       "textoAcademia": "CUESTA DE LA VIÑA",
       "tipo": "CALLE"
@@ -1918,7 +2101,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Falangista Antonio Mira",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Falangista Antonio Mira"
+      ],
       "referencia": "236",
       "textoAcademia": "FALANGISTA ANTONIO MIRA",
       "tipo": "CALLE"
@@ -1957,7 +2142,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Gran Capitán",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Gran Capitan"
+      ],
       "referencia": "241",
       "textoAcademia": "GRAN CAPITÁN",
       "tipo": "CALLE"
@@ -1973,14 +2160,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Hispanidad",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de la Hispanidad"
+      ],
       "referencia": "243",
       "textoAcademia": "HISPANIDAD",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle la Viña",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle la Viña"
+      ],
       "referencia": "244",
       "textoAcademia": "LA VIÑA",
       "tipo": "CALLE"
@@ -2008,14 +2199,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza del Tiro Nacional",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Tiro Nacional"
+      ],
       "referencia": "248",
       "textoAcademia": "PLAZA DEL TIRO NACIONAL",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Callejón San Francisco de Asis",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón San Francisco de Asis"
+      ],
       "referencia": "249",
       "textoAcademia": "SAN FRANCISCO DE ASIS",
       "tipo": "CALLEJÓN"
@@ -2065,7 +2260,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Travesía San Juan de la Cruz",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Travesía San Juan de la Cruz"
+      ],
       "referencia": "255",
       "textoAcademia": "T. SAN JUAN DE LA CRUZ",
       "tipo": "TRAVESÍA"
@@ -2117,7 +2314,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Jericó",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón de Jerico"
+      ],
       "referencia": "261",
       "textoAcademia": "JERICÓ",
       "tipo": "CALLEJÓN"
@@ -2183,21 +2382,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Bahamas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Bahamas"
+      ],
       "referencia": "269",
       "textoAcademia": "BAHAMAS",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Barbados",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Barbados"
+      ],
       "referencia": "270",
       "textoAcademia": "BARBADOS",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Belice",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Belice"
+      ],
       "referencia": "271",
       "textoAcademia": "BELICE",
       "tipo": "CALLE"
@@ -2213,7 +2418,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Brasil",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Brasil"
+      ],
       "referencia": "273",
       "textoAcademia": "BRASIL",
       "tipo": "CALLE"
@@ -2301,7 +2508,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Guayana",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Guayana"
+      ],
       "referencia": "283",
       "textoAcademia": "GUAYANA",
       "tipo": "CALLE"
@@ -2326,14 +2535,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Islas Marquesas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de las Islas Marquesas"
+      ],
       "referencia": "286",
       "textoAcademia": "ISLAS MARQUESAS",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Jamaica",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Jamaica"
+      ],
       "referencia": "287",
       "textoAcademia": "JAMAICA",
       "tipo": "CALLE"
@@ -2397,7 +2610,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Proyecto",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Proyecto"
+      ],
       "referencia": "295",
       "textoAcademia": "PROYECTO",
       "tipo": "CALLE"
@@ -2429,7 +2644,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle República Dominicana",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Republica Dominicana"
+      ],
       "referencia": "299",
       "textoAcademia": "REPÚBLICA DOMINICANA",
       "tipo": "CALLE"
@@ -2483,7 +2700,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "5.2": [
     {
       "nombre": "Calle Alférez Santa Pau",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alferez Santa Pau"
+      ],
       "referencia": "305",
       "textoAcademia": "ALFÉREZ SANTA PAU",
       "tipo": "CALLE"
@@ -2551,7 +2770,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Teniente Arrabal",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Teniente Arrabal"
+      ],
       "referencia": "313",
       "textoAcademia": "TENIENTE ARRABAL",
       "tipo": "CALLE"
@@ -2560,7 +2781,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "5.3": [
     {
       "nombre": "Calle Acera del Curruquero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Acera del Curruquero"
+      ],
       "referencia": "314",
       "textoAcademia": "ACERA DEL CURRUQUERO",
       "tipo": "CALLE"
@@ -2585,7 +2808,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Alcalde de Móstoles",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alcalde de Mostoles"
+      ],
       "referencia": "317",
       "textoAcademia": "ALCALDE DE MÓSTOLES",
       "tipo": "CALLE"
@@ -2599,14 +2824,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Alonso de Ercilla",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alonso de Ercilla"
+      ],
       "referencia": "319",
       "textoAcademia": "ALONSO DE ERCILLA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Álvarez de Castro",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alvarez de Castro"
+      ],
       "referencia": "320",
       "textoAcademia": "ÁLVAREZ DE CASTRO",
       "tipo": "CALLE"
@@ -2622,7 +2851,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Arenisca",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Arenisca"
+      ],
       "referencia": "322",
       "textoAcademia": "ARENISCA",
       "tipo": "CALLE"
@@ -2638,28 +2869,36 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Basalto",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón Basalto"
+      ],
       "referencia": "324",
       "textoAcademia": "BASALTO",
       "tipo": "CALLEJÓN"
     },
     {
       "nombre": "Calle Cal",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Cal"
+      ],
       "referencia": "325",
       "textoAcademia": "CAL",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Caliza",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Caliza"
+      ],
       "referencia": "326",
       "textoAcademia": "CALIZA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Canteras de Pablo Pérez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Canteras de Pablo Perez"
+      ],
       "referencia": "327",
       "textoAcademia": "CANTERAS DE PABLO PÉREZ",
       "tipo": "CALLE"
@@ -2693,7 +2932,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Granito",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Granito"
+      ],
       "referencia": "331",
       "textoAcademia": "GRANITO",
       "tipo": "CALLE"
@@ -2716,7 +2957,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Juan de Garay",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Juan de Garay"
+      ],
       "referencia": "334",
       "textoAcademia": "JUAN DE GARAY",
       "tipo": "CALLE"
@@ -2757,7 +3000,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Mármol",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Marmol"
+      ],
       "referencia": "339",
       "textoAcademia": "MÁRMOL",
       "tipo": "CALLE"
@@ -2800,21 +3045,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Patio de Pedro Díaz",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Patio de Pedro Diaz"
+      ],
       "referencia": "344",
       "textoAcademia": "PATIO DE PEDRO DÍAZ",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Patio Montes",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Patio Montes"
+      ],
       "referencia": "345",
       "textoAcademia": "PATIO MONTES",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Patio Vera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Patio Vera"
+      ],
       "referencia": "346",
       "textoAcademia": "PATIO VERA",
       "tipo": "CALLE"
@@ -2839,14 +3090,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Pedro de Valdivia",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pedro de Valdivia"
+      ],
       "referencia": "349",
       "textoAcademia": "PEDRO DE VALDIVIA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Ramiro de Maeztu",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Ramiro de Maeztu"
+      ],
       "referencia": "350",
       "textoAcademia": "RAMIRO DE MAEZTU",
       "tipo": "CALLE"
@@ -2871,14 +3126,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Tejar de Pedro Díaz",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Tejar de Pedro Diaz"
+      ],
       "referencia": "353",
       "textoAcademia": "TEJAR DE PEDRO DÍAZ",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Yeso",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Yeso"
+      ],
       "referencia": "354",
       "textoAcademia": "YESO",
       "tipo": "CALLE"
@@ -2921,7 +3180,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Arcila",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Arcila"
+      ],
       "referencia": "359",
       "textoAcademia": "ARCILA",
       "tipo": "CALLE"
@@ -2965,7 +3226,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Capitánes Pinzón",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Capitanes Pinzon"
+      ],
       "referencia": "365",
       "textoAcademia": "CAPITÁNES PINZÓN",
       "tipo": "CALLE"
@@ -3021,7 +3284,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Pedagoga Aurelia Gutiérrez Blanchard",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pedagoga Aurelia Gutierrez Blanchard"
+      ],
       "referencia": "372",
       "textoAcademia": "PEDAGOGA AURELIA GUTIÉRREZ BLANCHARD",
       "tipo": "CALLE"
@@ -3083,7 +3348,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Pedro Afán de Rivera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pedro Afan de Rivera"
+      ],
       "referencia": "380",
       "textoAcademia": "PEDRO AFÁN DE RIVERA",
       "tipo": "CALLE"
@@ -3223,7 +3490,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle del Cedro",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Cedro"
+      ],
       "referencia": "*",
       "textoAcademia": "DEL CEDRO",
       "tipo": "CALLE"
@@ -3241,7 +3510,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "6.1": [
     {
       "nombre": "Calle Actor César Jiménez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Actor Cesar Jimenez"
+      ],
       "referencia": "402",
       "textoAcademia": "ACTOR CÉSAR JIMÉNEZ",
       "tipo": "CALLE"
@@ -3264,7 +3535,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Andres Pimentel Simo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Andres Pimentel Simo"
+      ],
       "referencia": "405",
       "textoAcademia": "ANDRES PIMENTEL SIMO",
       "tipo": "CALLE"
@@ -3299,7 +3572,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Avenida de la Marina Española",
       "nombresMapa": [
-        "Avenida de La Marina Española"
+        "Avenida de La Marina Española",
+        "Avenida Marina Española"
       ],
       "referencia": "409",
       "textoAcademia": "AVDA. DE LA MARINA ESPAÑOLA",
@@ -3307,7 +3581,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Ayul Lalchandani",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Ayul Lalchandani"
+      ],
       "referencia": "410",
       "textoAcademia": "AYUL LALCHANDANI",
       "tipo": "CALLE"
@@ -3332,7 +3608,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Cuerpo Nacional de Policia",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Cuerpo Nacional de Policia"
+      ],
       "referencia": "413",
       "textoAcademia": "CUERPO NACIONAL DE POLICIA",
       "tipo": "CALLE"
@@ -3384,7 +3662,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Francisco Hernández Díaz",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Francisco Hernandez Diaz"
+      ],
       "referencia": "419",
       "textoAcademia": "FRANCISCO HERNÁNDEZ DÍAZ",
       "tipo": "CALLE"
@@ -3409,7 +3689,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Juan de Juanes",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Juan de Juanes"
+      ],
       "referencia": "422",
       "textoAcademia": "JUAN DE JUANES",
       "tipo": "CALLE"
@@ -3423,14 +3705,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Maestro José Molinares",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Maestro Jose Molinares"
+      ],
       "referencia": "424",
       "textoAcademia": "MAESTRO JOSÉ MOLINARES",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Maestro Mariano Bartolomé",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Maestro Mariano Bartolome"
+      ],
       "referencia": "425",
       "textoAcademia": "MAESTRO MARIANO BARTOLOMÉ",
       "tipo": "CALLE"
@@ -3464,14 +3750,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Paseo Ciudad de Málaga",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Paseo Ciudad de Malaga"
+      ],
       "referencia": "429",
       "textoAcademia": "CIUDAD DE MÁLAGA",
       "tipo": "PASEO"
     },
     {
       "nombre": "Paseo Guardia Civil Antonio Molina",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Paseo Guardia Civil Antonio Molina"
+      ],
       "referencia": "430",
       "textoAcademia": "GUARDIA CIVIL ANTONIO MOLINA",
       "tipo": "PASEO"
@@ -3485,7 +3775,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza del Consejo de Europa",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza del Consejo de Europa"
+      ],
       "referencia": "432",
       "textoAcademia": "PZA. DEL CONSEJO DE EUROPA",
       "tipo": "PLAZA"
@@ -3499,14 +3791,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de la Cruz Roja",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza de la Cruz Roja"
+      ],
       "referencia": "434",
       "textoAcademia": "PZA. DE LA CRUZ ROJA",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza del Mar",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza del Mar"
+      ],
       "referencia": "435",
       "textoAcademia": "PZA. DEL MAR",
       "tipo": "PLAZA"
@@ -3529,7 +3825,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Polideportivo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón del Polideportivo"
+      ],
       "referencia": "438",
       "textoAcademia": "POLIDEPORTIVO",
       "tipo": "CALLEJÓN"
@@ -3701,7 +3999,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Fernández Cuevas",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Fernandez Cuevas"
+      ],
       "referencia": "457",
       "textoAcademia": "FERNÁNDEZ CUEVAS",
       "tipo": "CALLE"
@@ -3744,7 +4044,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Guardia Walona",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Guardia Walona"
+      ],
       "referencia": "462",
       "textoAcademia": "GUARDIA WALONA",
       "tipo": "CALLE"
@@ -3767,7 +4069,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Juan de Lara",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Juan de Lara"
+      ],
       "referencia": "465",
       "textoAcademia": "JUAN DE LARA",
       "tipo": "CALLE"
@@ -3792,7 +4096,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón de la Marina",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón de la Marina"
+      ],
       "referencia": "468",
       "textoAcademia": "DE LA MARINA",
       "tipo": "CALLEJÓN"
@@ -3806,14 +4112,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Pedro Martín Paredes",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pedro Martin Paredes"
+      ],
       "referencia": "470",
       "textoAcademia": "PEDRO MARTÍN PAREDES",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Pedro Suárez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pedro Suarez"
+      ],
       "referencia": "471",
       "textoAcademia": "PEDRO SUÁREZ",
       "tipo": "CALLE"
@@ -3890,14 +4200,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "7.1": [
     {
       "nombre": "Calle Infanta Cristina",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Infanta Cristina"
+      ],
       "referencia": "506",
       "textoAcademia": "INFANTA CRISTINA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Infanta Elena",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Infanta Elena"
+      ],
       "referencia": "507",
       "textoAcademia": "INFANTA ELENA",
       "tipo": "CALLE"
@@ -3911,7 +4225,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle la Legión",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle la Legion"
+      ],
       "referencia": "509",
       "textoAcademia": "LA LEGIÓN",
       "tipo": "CALLE"
@@ -3962,7 +4278,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Calle Navarra",
       "nombresMapa": [
-        "Calle Navarra"
+        "Calle Navarra",
+        "Calle de Navarra"
       ],
       "referencia": "515",
       "textoAcademia": "NAVARRA",
@@ -4016,7 +4333,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Calle Pontevedra",
       "nombresMapa": [
-        "Calle Pontevedra"
+        "Calle Pontevedra",
+        "Calle de Pontevedra"
       ],
       "referencia": "521",
       "textoAcademia": "PONTEVEDRA",
@@ -4034,7 +4352,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Calle Trujillo",
       "nombresMapa": [
-        "Calle Trujillo"
+        "Calle Trujillo",
+        "Calle de Trujillo"
       ],
       "referencia": "523",
       "textoAcademia": "TRUJILLO",
@@ -4070,7 +4389,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Calle Vigo",
       "nombresMapa": [
-        "Calle Vigo"
+        "Calle Vigo",
+        "Calle de Vigo"
       ],
       "referencia": "527",
       "textoAcademia": "VIGO",
@@ -4137,7 +4457,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Bierzo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Bierzo"
+      ],
       "referencia": "484",
       "textoAcademia": "BIERZO",
       "tipo": "CALLE"
@@ -4153,7 +4475,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Bocana",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de la Bocana"
+      ],
       "referencia": "486",
       "textoAcademia": "BOCANA",
       "tipo": "CALLE"
@@ -4188,7 +4512,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Carretera del Aeropuerto",
       "nombresMapa": [
-        "Carretera del Aeropuerto"
+        "Carretera del Aeropuerto",
+        "Carretera Aeropuerto"
       ],
       "referencia": "490",
       "textoAcademia": "CTRA. DEL AEROPUERTO",
@@ -4197,7 +4522,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     {
       "nombre": "Carretera de Hardú",
       "nombresMapa": [
-        "Carretera de Hardú"
+        "Carretera de Hardú",
+        "Carretera Hardú"
       ],
       "referencia": "491",
       "textoAcademia": "CTRA. DE HARDÚ",
@@ -4250,7 +4576,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Coronel Cebollinos",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Coronel Cebollinos"
+      ],
       "referencia": "497",
       "textoAcademia": "CORONEL CEBOLLINOS",
       "tipo": "CALLE"
@@ -4275,7 +4603,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Ferrol",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Ferrol"
+      ],
       "referencia": "500",
       "textoAcademia": "FERROL",
       "tipo": "CALLE"
@@ -4318,7 +4648,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Ibiza",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Ibiza"
+      ],
       "referencia": "505",
       "textoAcademia": "IBIZA",
       "tipo": "CALLE"
@@ -4420,28 +4752,36 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Jazmin",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Jazmin"
+      ],
       "referencia": "542",
       "textoAcademia": "JAZMIN",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Lirio",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Lirio"
+      ],
       "referencia": "543",
       "textoAcademia": "LIRIO",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Orquídea",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Orquidea"
+      ],
       "referencia": "544",
       "textoAcademia": "ORQUÍDEA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Ortiga",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de la Ortiga"
+      ],
       "referencia": "545",
       "textoAcademia": "ORTIGA",
       "tipo": "CALLE"
@@ -4466,7 +4806,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Tulipán",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Tulipan"
+      ],
       "referencia": "548",
       "textoAcademia": "TULIPÁN",
       "tipo": "CALLE"
@@ -4484,7 +4826,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "8.1": [
     {
       "nombre": "Avenida Minas del Rif",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida Minas del Rif"
+      ],
       "referencia": "550",
       "textoAcademia": "AVDA. MINAS DEL RIF",
       "tipo": "AVENIDA"
@@ -4500,14 +4844,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Cabo Cañón Antonio Mesa",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Cabo Cañon Antonio Mesa"
+      ],
       "referencia": "552",
       "textoAcademia": "CABO CAÑÓN ANTONIO MESA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Cabo de Mar Fradera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Cabo de Mar Fradera"
+      ],
       "referencia": "553",
       "textoAcademia": "CABO DE MAR FRADERA",
       "tipo": "CALLE"
@@ -4550,7 +4898,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle General Valcárcel",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle General Valcarcel"
+      ],
       "referencia": "558",
       "textoAcademia": "GENERAL VALCÁRCEL",
       "tipo": "CALLE"
@@ -4575,7 +4925,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Médico García Martínez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Medico Garcia Martinez"
+      ],
       "referencia": "561",
       "textoAcademia": "MÉDICO GARCÍA MARTÍNEZ",
       "tipo": "CALLE"
@@ -4591,7 +4943,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza de la Apodaca",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Apodaca"
+      ],
       "referencia": "563",
       "textoAcademia": "PZA. DE LA APODACA",
       "tipo": "PLAZA"
@@ -4607,14 +4961,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Dos de Mayo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Dos de Mayo"
+      ],
       "referencia": "565",
       "textoAcademia": "PZA. DOS DE MAYO",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza Roger de Lauría",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Roger de Lauria"
+      ],
       "referencia": "566",
       "textoAcademia": "PZA. ROGER DE LAURÍA",
       "tipo": "PLAZA"
@@ -4711,7 +5069,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Corea",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Corea"
+      ],
       "referencia": "577",
       "textoAcademia": "COREA",
       "tipo": "CALLE"
@@ -4734,7 +5094,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Marqués de Montemar",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Marques de Montemar"
+      ],
       "referencia": "580",
       "textoAcademia": "MARQUÉS DE MONTEMAR",
       "tipo": "CALLE"
@@ -4748,7 +5110,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Paseo Marítimo Francisco Mir Berlanga",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Paseo Maritimo Francisco Mir Berlanga"
+      ],
       "referencia": "582",
       "textoAcademia": "PSEO. MARÍTIMO FRANCISCO MIR BERLANGA",
       "tipo": "PASEO"
@@ -4764,14 +5128,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Adolfo Suárez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Adolfo Suarez"
+      ],
       "referencia": "584",
       "textoAcademia": "PZA. ADOLFO SUÁREZ",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza de la Goleta",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza de la Goleta"
+      ],
       "referencia": "585",
       "textoAcademia": "PZA. DE LA GOLETA",
       "tipo": "PLAZA"
@@ -4794,7 +5162,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón del Tostadero",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón del Tostadero"
+      ],
       "referencia": "588",
       "textoAcademia": "CALLEJÓN DEL TOSTADERO",
       "tipo": "CALLEJÓN"
@@ -4810,14 +5180,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "8.3": [
     {
       "nombre": "Avenida Europa",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida de Europa"
+      ],
       "referencia": "589",
       "textoAcademia": "AVDA. EUROPA",
       "tipo": "AVENIDA"
     },
     {
       "nombre": "Carretera Dique Sur",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Carretera Dique Sur"
+      ],
       "referencia": "590",
       "textoAcademia": "CTRA. DIQUE SUR",
       "tipo": "CARRETERA"
@@ -4861,7 +5235,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Alférez Bravo Rueda",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alferez Bravo Rueda"
+      ],
       "referencia": "596",
       "textoAcademia": "ALFÉREZ BRAVO RUEDA",
       "tipo": "CALLE"
@@ -4895,7 +5271,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Alfonso I",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Alfonso I"
+      ],
       "referencia": "600",
       "textoAcademia": "ALFONSO I",
       "tipo": "CALLE"
@@ -4911,7 +5289,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Altos de la Vía",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Altos de la Via"
+      ],
       "referencia": "602",
       "textoAcademia": "ALTOS DE LA VÍA",
       "tipo": "CALLE"
@@ -4961,7 +5341,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Cadete Pezzi Barraca",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Cadete Pezzi Barraca"
+      ],
       "referencia": "608",
       "textoAcademia": "CADETE PEZZI BARRACA",
       "tipo": "CALLE"
@@ -5013,7 +5395,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón Espiguera",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón de la Espiguera"
+      ],
       "referencia": "614",
       "textoAcademia": "CALLEJÓN ESPIGUERA",
       "tipo": "CALLEJÓN"
@@ -5052,14 +5436,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Poeta Josela Maturana",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Poeta Josela Maturana"
+      ],
       "referencia": "620",
       "textoAcademia": "POETA JOSELA MATURANA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Hermanos Canovaca",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Hermanos Canovaca"
+      ],
       "referencia": "621",
       "textoAcademia": "HERMANOS CANOVACA",
       "tipo": "CALLE"
@@ -5093,7 +5481,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Avenida Julio Ruiz de Alda",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida Julio Ruiz de Alda"
+      ],
       "referencia": "625",
       "textoAcademia": "AVENIDA JULIO RUIZ DE ALDA",
       "tipo": "AVENIDA"
@@ -5109,7 +5499,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Callejón del Monte",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Callejón del Monte"
+      ],
       "referencia": "627",
       "textoAcademia": "CALLEJÓN DEL MONTE",
       "tipo": "CALLEJÓN"
@@ -5134,14 +5526,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Patio del Cura",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Patio del Cura"
+      ],
       "referencia": "630",
       "textoAcademia": "PATIO DEL CURA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Plaza de la Libertad",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza de la Libertad"
+      ],
       "referencia": "631",
       "textoAcademia": "PLAZA DE LA LIBERTAD",
       "tipo": "PLAZA"
@@ -5193,7 +5589,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Teniente Arenas Gaspar",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Teniente Arenas Gaspar"
+      ],
       "referencia": "636",
       "textoAcademia": "TENIENTE ARENAS GASPAR",
       "tipo": "CALLE"
@@ -5209,7 +5607,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Asia",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Asia"
+      ],
       "referencia": "637",
       "textoAcademia": "ASIA",
       "tipo": "CALLE"
@@ -5232,7 +5632,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Julio Romero de Torres",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Julio Romero de Torres"
+      ],
       "referencia": "662",
       "textoAcademia": "JULIO ROMERO DE TORRES",
       "tipo": "CALLE"
@@ -5257,7 +5659,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Cicerón",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Ciceron"
+      ],
       "referencia": "640",
       "textoAcademia": "CICERÓN",
       "tipo": "CALLE"
@@ -5366,7 +5770,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Oceanía",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Oceania"
+      ],
       "referencia": "670",
       "textoAcademia": "OCEANÍA",
       "tipo": "CALLE"
@@ -5380,7 +5786,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Padre Benito Feijoo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Padre Benito Feijoo"
+      ],
       "referencia": "671",
       "textoAcademia": "PADRE BENITO FEIJOO",
       "tipo": "CALLE"
@@ -5394,14 +5802,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Padre Oses",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle del Padre Osés"
+      ],
       "referencia": "672",
       "textoAcademia": "PADRE OSES",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle General Fernández Capalleja",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle General Fernandez Capalleja"
+      ],
       "referencia": "649",
       "textoAcademia": "GENERAL FERNÁNDEZ CAPALLEJA",
       "tipo": "CALLE"
@@ -5490,7 +5902,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Samaniego",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Samaniego"
+      ],
       "referencia": "678",
       "textoAcademia": "SAMANIEGO",
       "tipo": "CALLE"
@@ -5515,14 +5929,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Iriarte",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Iriarte"
+      ],
       "referencia": "656",
       "textoAcademia": "IRIARTE",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Teniente General Gotarredona",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Teniente General Gotarredona"
+      ],
       "referencia": "680",
       "textoAcademia": "TENIENTE GENERAL GOTARREDONA",
       "tipo": "CALLE"
@@ -5538,7 +5956,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Tokio",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Tokio"
+      ],
       "referencia": "681",
       "textoAcademia": "TOKIO",
       "tipo": "CALLE"
@@ -5554,7 +5974,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Venecia",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Venecia"
+      ],
       "referencia": "682",
       "textoAcademia": "VENECIA",
       "tipo": "CALLE"
@@ -5577,7 +5999,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Doctor Miguel Gómez Morales",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Doctor Miguel Gomez Morales"
+      ],
       "referencia": "685",
       "textoAcademia": "DOCTOR MIGUEL GÓMEZ MORALES",
       "tipo": "CALLE"
@@ -5654,14 +6078,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle la Masía",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle la Masia"
+      ],
       "referencia": "694",
       "textoAcademia": "LA MASÍA",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Leandro Alfaya Rey",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Leandro Alfaya Rey"
+      ],
       "referencia": "695",
       "textoAcademia": "LEANDRO ALFAYA REY",
       "tipo": "CALLE"
@@ -5716,21 +6144,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza del Gran Tapiz",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Gran Tapiz"
+      ],
       "referencia": "702",
       "textoAcademia": "PZA. DEL GRAN TAPIZ",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza Mural del Sol",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Mural del Sol"
+      ],
       "referencia": "703",
       "textoAcademia": "PZA. MURAL DEL SOL",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Plaza Oro de Azur",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Oro de Azur"
+      ],
       "referencia": "704",
       "textoAcademia": "PZA. ORO DE AZUR",
       "tipo": "PLAZA"
@@ -5773,7 +6207,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza del Doctor Fleming",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Doctor Fleming"
+      ],
       "referencia": "708",
       "textoAcademia": "Del Doctor Fleming",
       "tipo": "PLAZA"
@@ -5832,7 +6268,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Otumba",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Otumba"
+      ],
       "referencia": "715",
       "textoAcademia": "Otumba",
       "tipo": "CALLE"
@@ -5910,7 +6348,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle de los Estudiantes",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de los Estudiantes"
+      ],
       "referencia": "726",
       "textoAcademia": "De los Estudiantes",
       "tipo": "CALLE"
@@ -5965,21 +6405,27 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle Orán",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Orán"
+      ],
       "referencia": "733",
       "textoAcademia": "Orán",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Garellano",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Garellano"
+      ],
       "referencia": "734",
       "textoAcademia": "Garellano",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Gaeta",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle de Gaeta"
+      ],
       "referencia": "735",
       "textoAcademia": "Gaeta",
       "tipo": "CALLE"
@@ -6002,7 +6448,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle del Pintor Victorio Manchón",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Pintor Victorio Manchon"
+      ],
       "referencia": "738",
       "textoAcademia": "Del Pintor Victorio Manchón",
       "tipo": "CALLE"
@@ -6018,14 +6466,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
   "8.8": [
     {
       "nombre": "Calle Ana Riaño López",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Ana Riaño Lopez"
+      ],
       "referencia": "740",
       "textoAcademia": "ANA RIAÑO LÓPEZ",
       "tipo": "CALLE"
     },
     {
       "nombre": "Calle Antonio Albertu Gómez",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Antonio Albertu Gomez"
+      ],
       "referencia": "741",
       "textoAcademia": "ANTONIO ALBERTU GÓMEZ",
       "tipo": "CALLE"
@@ -6153,7 +6605,9 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Calle José Andújar Amate",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Calle Jose Andujar Amate"
+      ],
       "referencia": "753",
       "textoAcademia": "JOSÉ ANDÚJAR AMATE",
       "tipo": "CALLE"
@@ -6185,14 +6639,18 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
     },
     {
       "nombre": "Plaza Víctimas del Terrorismo",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Plaza Victimas del Terrorismo"
+      ],
       "referencia": "757",
       "textoAcademia": "PZA. VÍCTIMAS DEL TERRORISMO",
       "tipo": "PLAZA"
     },
     {
       "nombre": "Avenida Ciudad de Barcelona",
-      "nombresMapa": [],
+      "nombresMapa": [
+        "Avenida Ciudad de Barcelona"
+      ],
       "referencia": "758",
       "textoAcademia": "AVENIDA CIUDAD DE BARCELONA",
       "tipo": "AVENIDA"
