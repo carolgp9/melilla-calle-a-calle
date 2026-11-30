@@ -2,7 +2,69 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { diagnosticoCalles } from "../diagnosticoCalles";
+import { cargarCalles } from "../calles";
+import { callesDistritos } from "../callesDistritos";
+
+function normalizar(texto: string) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[.,;:]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function diagnosticoCalles() {
+  const mapa = await cargarCalles();
+
+  const disponibles = new Set(
+    mapa
+      .filter(c => c.trazados.some(t =>
+        t.length >= 2 &&
+        t.every(p =>
+          Number.isFinite(p[0]) &&
+          Number.isFinite(p[1])
+        )
+      ))
+      .map(c => normalizar(c.nombre))
+  );
+
+  const pendientes: {
+    barrio: string;
+    calle: string;
+  }[] = [];
+
+  let total = 0;
+  let localizadas = 0;
+
+  for (const [barrio, calles] of Object.entries(callesDistritos)) {
+    for (const calle of calles) {
+      total++;
+
+      const nombres = [
+        calle.nombre,
+        ...calle.nombresMapa
+      ];
+
+      if (nombres.some(n => disponibles.has(normalizar(n)))) {
+        localizadas++;
+      } else {
+        pendientes.push({
+          barrio,
+          calle: calle.nombre
+        });
+      }
+    }
+  }
+
+  return {
+    total,
+    localizadas,
+    sinLocalizar: pendientes.length,
+    pendientes
+  };
+}
 
 export default function DiagnosticoPage() {
   const [datos, setDatos] = useState<
@@ -10,6 +72,7 @@ export default function DiagnosticoPage() {
   >(null);
 
   const [error, setError] = useState("");
+  const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
     diagnosticoCalles()
@@ -43,7 +106,14 @@ export default function DiagnosticoPage() {
       </h2>
 
       <button
-        onClick={() => navigator.clipboard.writeText(informe)}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(informe);
+            setCopiado(true);
+          } catch {
+            setCopiado(false);
+          }
+        }}
         style={{
           padding: 15,
           background: "#142b40",
@@ -52,7 +122,7 @@ export default function DiagnosticoPage() {
           cursor: "pointer"
         }}
       >
-        Copiar informe completo
+        {copiado ? "¡Informe copiado!" : "Copiar informe completo"}
       </button>
 
       <hr />
