@@ -6846,3 +6846,24 @@ for (const [barrioId, nombre, ...alternativas] of equivalenciasRevisionFinal) {
     }
   }
 }
+
+const equivalenciasDiciembre: [string, string, string][] = [
+  ["2.2", "Calle General Weyler", "Calle General Weiler"],
+  ["4.2", "Calle Mariscal Sherlock", "Calle Mariscal Scherlock"],
+  ["8.5", "Calle Poeta José Cadalso", "Calle Poeta Jose Cadarso"]
+];
+
+for (const [barrioId, nombre, alternativa] of equivalenciasDiciembre) {
+  const calles = callesDistritos[barrioId] || [];
+
+  for (const calle of calles) {
+    if (calle.nombre === nombre) {
+      calle.nombresMapa = Array.from(
+        new Set([
+          ...calle.nombresMapa,
+          alternativa
+        ])
+      );
+    }
+  }
+}
