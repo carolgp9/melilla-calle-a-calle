@@ -6867,3 +6867,25 @@ for (const [barrioId, nombre, alternativa] of equivalenciasDiciembre) {
     }
   }
 }
+
+const equivalenciasConjuntas: [string, string, string][] = [
+  ["3", "Pasadizo David Melul", "Paseo David Melul"],
+  ["1.3", "Calle Juan Ramón Jiménez", "Calle Juan Ramon Jimenez-A"],
+  ["5.4", "Calle Arq. Fco. Herranz Martínez", "Calle Arquitecto Franciso Hernanz Martinez"],
+  ["6.1", "Calle Dr. Agustín Herrera Yllera", "Calle Agustin Herrera"]
+];
+
+for (const [barrioId, nombre, alternativa] of equivalenciasConjuntas) {
+  const calles = callesDistritos[barrioId] || [];
+
+  for (const calle of calles) {
+    if (calle.nombre === nombre) {
+      calle.nombresMapa = Array.from(
+        new Set([
+          ...calle.nombresMapa,
+          alternativa
+        ])
+      );
+    }
+  }
+}
