@@ -6889,3 +6889,45 @@ for (const [barrioId, nombre, alternativa] of equivalenciasConjuntas) {
     }
   }
 }
+// REVISION 5 - Corrección de nombres del callejero
+
+const correccionesRevision5 = [
+  {
+    barrio: "5.1",
+    anterior: "Calle Plaza de America",
+    nombre: "Plaza de América",
+    mapa: "Plaza America Barrio Colon",
+    tipo: "PLAZA"
+  },
+  {
+    barrio: "8.4",
+    anterior: "Calle Vista Hermano",
+    nombre: "Calle Vista Hermosa",
+    mapa: "Calle Vista Hermosa",
+    tipo: "CALLE"
+  },
+  {
+    barrio: "8.4",
+    anterior: "Plaza Madres de la",
+    nombre: "Calle Madres de la Plaza de España",
+    mapa: "Calle Madres de la Plaza de España",
+    tipo: "CALLE"
+  }
+];
+
+for (const correccion of correccionesRevision5) {
+  const calles = callesDistritos[correccion.barrio] || [];
+
+  for (const calle of calles) {
+    if (calle.nombre === correccion.anterior) {
+      calle.nombre = correccion.nombre;
+      calle.tipo = correccion.tipo;
+      calle.nombresMapa = Array.from(
+        new Set([
+          ...calle.nombresMapa,
+          correccion.mapa
+        ])
+      );
+    }
+  }
+}
