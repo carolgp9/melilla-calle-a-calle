@@ -6931,3 +6931,74 @@ for (const correccion of correccionesRevision5) {
     }
   }
 }
+// REVISION 6 - Denominaciones antiguas y actuales
+
+const correccionesRevision6 = [
+  {
+    barrio: "1.2",
+    nombre: "Pasadizo del Mantelete",
+    mapas: [
+      "Pasaje Duque de Ahumada-Mantelete",
+      "Pasadizo Duque de Ahumada-Mantelete"
+    ]
+  },
+  {
+    barrio: "2.1",
+    nombre: "Pasadizo Miguel Ángel Blanco",
+    mapas: [
+      "Pasadizo Comandante Emperador",
+      "Pasaje Comandante Emperador",
+      "Pasadizo del Comandante Emperador"
+    ]
+  },
+  {
+    barrio: "7.2",
+    nombre: "Calle Regimiento de la Corona",
+    mapas: [
+      "Carretera del Cuartel de Valenzuela",
+      "Carretera Cuartel de Valenzuela"
+    ]
+  },
+  {
+    barrio: "8.2",
+    nombre: "Calle Fernando Belmonte Montalbán",
+    mapas: [
+      "Calle Teniente Bragado",
+      "Calle del Teniente Bragado",
+      "Calle de Teniente Bragado"
+    ]
+  },
+  {
+    barrio: "8.4",
+    nombre: "Calle Diego Jaén Botella “padre Jaén”",
+    mapas: [
+      "Calle Alférez Abad Ponjoán",
+      "Calle de Alférez Abad Ponjoán",
+      "Calle del Alférez Abad Ponjoán"
+    ]
+  },
+  {
+    barrio: "8.5",
+    nombre: "Calle Enfermera María Cabas Huertas",
+    mapas: [
+      "Calle Falangista Antonio Bermejo",
+      "Calle del Falangista Antonio Bermejo",
+      "Calle de Falangista Antonio Bermejo"
+    ]
+  }
+];
+
+for (const correccion of correccionesRevision6) {
+  const calles = callesDistritos[correccion.barrio] || [];
+
+  for (const calle of calles) {
+    if (calle.nombre === correccion.nombre) {
+      calle.nombresMapa = Array.from(
+        new Set([
+          ...calle.nombresMapa,
+          ...correccion.mapas
+        ])
+      );
+    }
+  }
+}
