@@ -1,5 +1,7 @@
 
 "use client";
+import {Camino,useDoubts} from "./Camino";
+import {obtenerSupabase} from "./AccesoPrivado";
 
 import { useEffect, useState, useRef } from "react";
 import {
@@ -171,7 +173,10 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     mensaje: mensajeNube,
   } = useSincronizacionMelilla();
 
-  const [calles, setCalles] = useState<Calle[]>([]);
+  const [studyId,setStudyId]=useState("");
+ useEffect(()=>{let active=true;obtenerSupabase().auth.getUser().then(({data})=>{if(active)setStudyId(data.user?.id||"")}).catch(()=>{});return ()=>{active=false}},[]);
+ const doubts=useDoubts<string>(studyId,n=>n);
+ const [calles, setCalles] = useState<Calle[]>([]);
 
   const [fase, setFase] =
     useState<Fase>("configuracion");
@@ -435,9 +440,9 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     setFase("examen");
   },[cargando,estadoNube,calles,datos.simulacros,datos.excluidas,planMinutes]);
 
-  function comenzar() {
+  function comenzar(elegidas?:Calle[]) {
     autoStart.current=false;
-    if (calles.length < cantidad) {
+    if (!elegidas && calles.length < cantidad) {
       setError(
         "No hay suficientes calles disponibles."
       );
@@ -460,7 +465,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     guardandoRef.current = false;
 
     setPreguntas(
-      mezclar(calles).slice(0, cantidad)
+      elegidas||mezclar(calles).slice(0, cantidad)
     );
 
     setRespuestas({});
@@ -516,10 +521,36 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
   }
 
   if (fase === "configuracion") {
+    const stats=new Map<string,{miss:number,run:number}>();
+    const rows:{topic:string,date:string,total:number,correct:number,passed?:boolean}[]=[];
+    for(const r of [...datos.simulacros].sort((a,b)=>Date.parse(a.fecha)-Date.parse(b.fecha))){
+     for(const [i,q] of (r.preguntas||[]).entries()){
+      const x=stats.get(q.calle)||{miss:0,run:0};
+      x.run=q.correcta?x.run+1:0;if(!q.correcta)x.miss++;stats.set(q.calle,x);
+      rows.push({topic:q.calle,date:r.fecha,total:1,correct:Number(q.correcta),passed:i===0?r.aciertos*2>=r.total:undefined});
+     }
+    }
+    const available=calles.filter(c=>!Object.prototype.hasOwnProperty.call(datos.excluidas||{},c.nombre));
+    const selected=available.filter(c=>doubts.list.includes(c.nombre));
+    const hard=available.filter(c=>{const x=stats.get(c.nombre);return x&&x.miss&&x.run<2}).sort((a,b)=>stats.get(b.nombre)!.miss-stats.get(a.nombre)!.miss);
+    const paths=hard.flatMap(c=>c.trazados);
+    const lat=paths.flat().map(p=>p[0]),lng=paths.flat().map(p=>p[1]);
+    const left=Math.min(...lng),top=Math.max(...lat);
+    const scale=Math.min(300/Math.max(.001,Math.max(...lng)-left),220/Math.max(.001,top-Math.min(...lat)));
+    
     return (
       <div style={{ display: "grid", gap: 20 }}>
         <div>
           <h2>Simulacros de examen</h2>
+          <Camino rows={rows} count={selected.length} streets={[...stats.values()].filter(x=>x.run>=2).length} review={()=>comenzar(selected)} disabled={estadoNube!=="sincronizado"}/>
+          <details style={{background:"#f2f7fc",color:"#19394c",padding:15,borderRadius:14}}>
+          <summary>🗺️ Mis calles difíciles ({hard.length})</summary>
+          {hard.length?<><svg viewBox="0 0 320 240" width="100%" aria-label="Calles con errores en rojo" style={{background:"white",marginTop:12}}>
+          {[calles,hard].map((group,i)=><g key={i} stroke={i?"#b23127":"#c6d6db"} strokeWidth={i?3:1} fill="none">
+          {group.map(c=><g key={c.nombre}><title>{c.nombre}</title>{c.trazados.map((t,j)=><polyline key={j} points={t.map(p=>[10+(p[1]-left)*scale,10+(top-p[0])*scale].join(",")).join(" ")}/>)}</g>)}</g>)}</svg>
+          <button type="button" onClick={()=>comenzar(hard)} disabled={estadoNube!=="sincronizado"} style={{background:"#166863",color:"white",padding:12,borderRadius:10}}>Practicar las calles en rojo</button>
+          {hard.map(c=><div key={c.nombre}>{c.nombre} · {stats.get(c.nombre)?.miss} fallos</div>)}</>:" Aquí aparecerán las calles falladas hasta que las aciertes dos veces seguidas."}
+          </details>
 
           <p>
             Pon a prueba tus conocimientos del
@@ -663,7 +694,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
             !calles.length ||
             estadoNube !== "sincronizado"
           }
-          onClick={comenzar}
+          onClick={()=>comenzar()}
         >
           Comenzar simulacro
         </button>
@@ -680,7 +711,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
 
     return (
       <div style={{ display: "grid", gap: 18 }}>
-        <h2>Simulacro de examen</h2>
+        <h2>Simulacro de examen</h2>{doubts.mark(actual.nombre)}
 
         <div
           style={{
