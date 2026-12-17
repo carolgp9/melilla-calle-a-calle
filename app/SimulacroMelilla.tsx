@@ -163,7 +163,7 @@ function MapaPregunta({
   );
 }
 
-export default function SimulacroMelilla() {
+export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) {
   const {
     datos,
     guardar,
@@ -176,8 +176,9 @@ export default function SimulacroMelilla() {
   const [fase, setFase] =
     useState<Fase>("configuracion");
 
-  const [cantidad, setCantidad] = useState(20);
-  const [duracion, setDuracion] = useState(30);
+  const [cantidad, setCantidad] = useState(planMinutes===10?7:20);
+  const autoStart=useRef(planMinutes>0);
+  const [duracion, setDuracion] = useState(planMinutes?0:30);
 
   const [preguntas, setPreguntas] =
     useState<Calle[]>([]);
@@ -408,7 +409,34 @@ export default function SimulacroMelilla() {
     };
   }, [fase, estadoGuardado]);
 
+  useEffect(()=>{
+    if(!autoStart.current||cargando||estadoNube!=="sincronizado"||!calles.length)return;
+    autoStart.current=false;
+    const scores=new Map<string,number>();
+    const recent=[...datos.simulacros].sort((a,b)=>Date.parse(b.fecha)-Date.parse(a.fecha)).slice(0,12);
+    for(const result of recent.reverse()){
+      for(const q of result.preguntas||[]){
+        const previous=scores.get(q.calle)||0;
+        scores.set(q.calle,q.correcta?Math.max(0,previous-1):previous+2);
+      }
+    }
+    const available=mezclar(calles.filter(c=>!Object.prototype.hasOwnProperty.call(datos.excluidas||{},c.nombre)));
+    const n=Math.min(available.length,planMinutes===10?7:20);
+    if(!n){setError("No hay calles disponibles para la sesión.");return}
+    const weak=available.filter(c=>scores.get(c.nombre)).sort((a,b)=>(scores.get(b.nombre)||0)-(scores.get(a.nombre)||0));
+    const variety=available.filter(c=>!scores.get(c.nombre));
+    const slots=Math.ceil(n/2);
+    const list=mezclar([...weak.slice(0,slots),...variety,...weak.slice(slots)].slice(0,n));
+    setCantidad(n);
+    setPreguntas(list);
+    setInicio(Date.now());
+    setDuracion(0);
+    setTiempo(0);
+    setFase("examen");
+  },[cargando,estadoNube,calles,datos.simulacros,datos.excluidas,planMinutes]);
+
   function comenzar() {
+    autoStart.current=false;
     if (calles.length < cantidad) {
       setError(
         "No hay suficientes calles disponibles."
