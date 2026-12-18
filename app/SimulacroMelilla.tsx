@@ -550,7 +550,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     const scale=Math.min(300/Math.max(.001,Math.max(...lng)-left),220/Math.max(.001,top-Math.min(...lat)));
     
     return (
-      <div style={{ display: "grid", gap: 20 }}>
+      <div className="streetSetup"><style>{`.streetSetup{max-width:850px;margin:auto;display:grid;gap:8px;font-size:14px}.streetSetup h2{font-size:19px;margin:0 0 7px}.streetSetup p{margin:5px 0}.streetSetup details{padding:8px 11px!important;border-radius:10px!important;margin:5px 0!important}.streetSetup summary{cursor:pointer;font-size:14px;font-weight:650}.streetSetup button{padding:8px 12px!important;font-size:13px!important;min-height:38px;border-radius:9px!important}.streetSetup .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.streetSetup .pair>div{padding:11px!important;border-radius:11px!important;min-width:0}.streetSetup h3{margin:0 0 6px;font-size:14px}.streetSetup .pair>div>div{gap:5px!important}.streetSetup .pair button{flex:1 1 60px;padding:7px 5px!important;width:auto!important}.streetSetup .pair button[aria-pressed=true]{outline:2px solid #166863;outline-offset:1px}@media(max-width:720px){.streetSetup .pair{grid-template-columns:1fr}}@media(pointer:coarse){.streetSetup button{min-height:44px}}`}</style>
         <div>
           <h2>Simulacros de examen</h2>
  <button className="btn" disabled={available.length<30||estadoNube!=="sincronizado"} onClick={()=>comenzar(mezclar(available).slice(0,30),30)}>Practicar 30 calles · 30 min</button>
@@ -571,33 +571,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
           {hard.map(c=><div key={c.nombre}>{c.nombre} · {stats.get(c.nombre)?.miss} fallos</div>)}</>:" Aquí aparecerán las calles falladas hasta que las aciertes dos veces seguidas."}
           </details>
 
-          <p>
-            Pon a prueba tus conocimientos del
-            callejero de Melilla en condiciones
-            similares a las de un examen.
-          </p>
-        </div>
-
-        <div
-          style={{
-            background: azul,
-            color: "#ffffff",
-            padding: 25,
-            borderRadius: 15,
-            textAlign: "center",
-          }}
-        >
-          <h2 style={{ color: "#e5c997" }}>
-            Tu plaza empieza aquí
-          </h2>
-
-          <p>
-            Identifica las calles señaladas en
-            el mapa y escribe su nombre exacto.
-          </p>
-        </div>
-
-        <div
+          </div><div
           style={{
             background: "#f5eddc",
             color: azul,
@@ -613,7 +587,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
  }}>Borrar intento</button></p>)}</details>}
         </div>
 
-        <div style={panel}>
+        <div className="pair"><div style={panel}>
           <h3>Número de preguntas</h3>
 
           <div
@@ -626,14 +600,14 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
             {[10, 20, 30, 50].map((n) => (
               <button
                 key={n}
-                onClick={() => setCantidad(n)}
+                aria-pressed={cantidad===n} onClick={() => setCantidad(n)}
                 style={{
                   ...boton,
                   background:
                     cantidad === n ? azul : dorado,
                 }}
               >
-                {n} preguntas
+                {n}
               </button>
             ))}
           </div>
@@ -652,7 +626,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
             {[0, 15, 30, 45, 60].map((n) => (
               <button
                 key={n}
-                onClick={() => setDuracion(n)}
+                aria-pressed={duracion===n} onClick={() => setDuracion(n)}
                 style={{
                   ...boton,
                   background:
@@ -667,15 +641,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
           </div>
         </div>
 
-        <div
-          style={{
-            background: "#f5eddc",
-            color: "#806433",
-            padding: 20,
-            borderRadius: 14,
-          }}
-        >
-          <h3>Normas del examen</h3>
+        </div><details style={{background:"#f5eddc",color:"#684e26"}}><summary>Normas del examen · tildes y nombre exacto</summary>
 
           <ul style={{ lineHeight: 1.9 }}>
             <li>Mapa real de Melilla sin nombres.</li>
@@ -688,7 +654,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
             <li>Corrección al finalizar el examen.</li>
             <li>Los errores no restan puntos.</li>
           </ul>
-        </div>
+        </details>
 
         {error && (
           <p style={{ color: rojo }}>{error}</p>
