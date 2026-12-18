@@ -587,8 +587,11 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
             fontSize: 13,
           }}
         >
-          ☁️ Tus resultados se guardarán en tu
-          cuenta personal.
+          <strong>{datos.simulacros.length?"✓ Simulacros realizados · "+datos.simulacros.length:"Sin simulacros realizados"}</strong>
+ {!!datos.simulacros.length&&<details><summary style={{cursor:"pointer"}}>Mis intentos</summary>{[...datos.simulacros].reverse().map(r=><p key={r.id}>{new Date(r.fecha).toLocaleString("es-ES")} · {r.aciertos}/{r.total} <button type="button" disabled={estadoNube!=="sincronizado"||!r.id} onClick={async()=>{
+ if(!confirm("¿Borrar este intento de tu cuenta? Se conservarán tus demás simulacros y repasos."))return;
+ try{if(!await guardar({...datos,simulacros:datos.simulacros.filter(x=>x.id!==r.id)}))throw Error()}catch{alert("No se pudo confirmar el borrado. Vuelve a sincronizar.")}
+ }}>Borrar intento</button></p>)}</details>}
         </div>
 
         <div style={panel}>
