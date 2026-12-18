@@ -1,5 +1,6 @@
 
 "use client";
+import {createPortal} from "react-dom";
 
 import {
   createContext,
@@ -134,6 +135,7 @@ export default function SincronizacionMelilla({
 }: {
   children: ReactNode;
 }) {
+  const [liveMount,setMount]=useState<HTMLElement|null>(null);useEffect(()=>setMount(document.getElementById("liveSlot")),[]);
   const [datos, setDatos] =
     useState<DatosMelilla>(datosVacios);
 
@@ -804,81 +806,7 @@ export default function SincronizacionMelilla({
         recargar,
       }}
     >
-      <div
-        role="status"
-        style={{
-          background:
-            estado === "error"
-              ? "#fff1f1"
-              : "#f8f5ed",
-
-          borderBottom:
-            "1px solid " +
-            (
-              estado === "error"
-                ? rojo
-                : dorado
-            ),
-
-          color:
-            estado === "error"
-              ? rojo
-              : azul,
-
-          padding: "10px 20px",
-          fontSize: 12,
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1200,
-            margin: "0 auto",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <div>
-            {estado === "guardando"
-              ? "⏳ "
-              : estado === "cargando"
-              ? "⏳ "
-              : estado === "error"
-              ? "⚠️ "
-              : "☁️ "}
-
-            <strong>{mensaje}</strong>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void recargar()}
-            disabled={ocupado}
-            style={{
-              background: "#ffffff",
-              color: azul,
-              border: "1px solid " + dorado,
-              borderRadius: 7,
-              padding: "6px 12px",
-              fontSize: 11,
-              fontWeight: 700,
-              opacity: ocupado ? 0.5 : 1,
-              cursor: ocupado
-                ? "not-allowed"
-                : "pointer",
-            }}
-          >
-            {estado === "cargando"
-              ? "Actualizando..."
-              : estado === "guardando"
-              ? "Guardando..."
-              : "Actualizar progreso"}
-          </button>
-        </div>
-      </div>
-
+{liveMount&&createPortal(<div role="status"><span>{estado==="sincronizado"?"✓ Sincronizado":mensaje}</span><button type="button" disabled={ocupado} onClick={()=>void recargar()}>↻ Actualizar progreso</button></div>,liveMount)}
       {children}
     </Contexto.Provider>
   );

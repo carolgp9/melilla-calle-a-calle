@@ -1,5 +1,6 @@
 
 "use client";
+import {createPortal} from "react-dom";
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
@@ -224,6 +225,7 @@ const modules = [
 ];
 
 function Plataforma() {
+ const [adminMount,setMount]=useState<HTMLElement|null>(null);useEffect(()=>setMount(document.getElementById("streetAdmin")),[]);
   const [planMinutes,setPlanMinutes]=useState(0);
   const [section, setSection] =
     useState("inicio");
@@ -422,112 +424,17 @@ function Plataforma() {
 
   return (
     <main>
-      <header className="hero">
-        <Shield
-          size={25}
-          color="#c6a46c"
-        />
 
-        <div
-          style={{
-            fontSize: 12,
-            letterSpacing: 3,
-            marginTop: 10,
-          }}
-        >
-          PREPARACIÓN POLICÍA LOCAL
-        </div>
-
-        <MapPinned
-          size={55}
-          color="#c6a46c"
-          style={{ marginTop: 25 }}
-        />
-
-        <h1
-          style={{
-            fontSize: "clamp(2rem, 4vw, 3rem)",
-            lineHeight: 1.12,
-            margin: "18px 0 10px",
-            letterSpacing: "-0.8px",
-          }}
-        >
-          Melilla, calle a calle
-        </h1>
-
-        <p>
-          Cada calle, un paso más hacia tu plaza.
-        </p>
-      </header>
 
       <section className="container">
         {section === "inicio" ? (
           <>
-            <div
-              style={{
-                marginBottom: 28,
-                textAlign: "center",
-                background:
-                  "linear-gradient(135deg, #ffffff 0%, #f8f5ee 100%)",
-                border: "1px solid #e8dfcf",
-                borderRadius: 22,
-                padding: "26px 22px",
-                boxShadow:
-                  "0 10px 28px rgba(20, 43, 64, 0.07)",
-              }}
-            >
-              <h2
-                style={{
-                  color: "#142b40",
-                  margin: "0 0 10px",
-                  fontSize:
-                    "clamp(1.35rem, 2.5vw, 1.8rem)",
-                }}
-              >
-                {nombreUsuario
-                  ? `¡Hola, ${nombreUsuario}!`
-                  : "¡A por tu plaza!"}
-              </h2>
-
-              <p
-                style={{
-                  color: "#64748b",
-                  margin: "0 0 14px",
-                }}
-              >
-                Tu espacio personal para dominar
-                el callejero de Melilla.
-              </p>
-
-              {!comprobando && esAdmin && (
-                <div
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 7,
-                    background: "#fcf7ed",
-                    border: "1px solid #b4955d",
-                    borderRadius: 20,
-                    padding: "8px 14px",
-                    color: "#142b40",
-                    fontSize: 12,
-                    fontWeight: 700,
-                  }}
-                >
-                  <ShieldCheck
-                    size={17}
-                    color="#b4955d"
-                  />
-
-                  Cuenta de administradora
-                </div>
-              )}
-            </div>
+<div className="streetGreeting"><h2>{nombreUsuario?"¡Hola, "+nombreUsuario+"!":"¡A por tu plaza!"}</h2><span>Cada calle, un paso más hacia tu plaza.</span>{esAdmin&&pendientes>0&&<button onClick={()=>abrirSeccion("administracion")}>{pendientes} pendientes</button>}</div>
 
             {/* MENSAJE DIARIO PARA LUCIA */}
 
             <MensajeDiarioLucia />
-            <section style={{background:"#e6f4f3",border:"1px solid #cce6e3",borderRadius:18,padding:18,margin:"14px 0",color:"#143d48"}}>
+            <section className="studyPlan" style={{background:"#e6f4f3",border:"1px solid #cce6e3",borderRadius:18,padding:18,margin:"14px 0",color:"#143d48"}}>
               <h2 style={{margin:0,fontSize:19,color:"#143d48"}}>¿Qué estudio hoy?</h2>
               <p style={{fontSize:14,lineHeight:1.5,color:"#325662",margin:"8px 0 14px"}}>Practica 20 calles o 7 en la sesión corta. Damos prioridad a las que has fallado en tus últimos simulacros.</p>
               <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
@@ -542,114 +449,7 @@ function Plataforma() {
             </section>
 
             {/* ADMINISTRACION PRIVADA */}
-
-            {!comprobando && esAdmin && (
-              <div
-                style={{
-                  background: "#142b40",
-                  border: "1px solid #b4955d",
-                  color: "#ffffff",
-                  borderRadius: 18,
-                  padding: 25,
-                  marginBottom: 28,
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 15,
-                  }}
-                >
-                  <ShieldCheck
-                    size={42}
-                    color="#e5c997"
-                  />
-
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: 180,
-                    }}
-                  >
-                    <h2
-                      style={{
-                        color: "#e5c997",
-                        margin: "0 0 8px",
-                      }}
-                    >
-                      Administración privada
-                    </h2>
-
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: 14,
-                        color: "#ffffff",
-                      }}
-                    >
-                      Gestiona los usuarios y los
-                      permisos de ambas plataformas.
-                    </p>
-                  </div>
-
-                  {pendientes > 0 && (
-                    <div
-                      style={{
-                        background: "#e5c997",
-                        color: "#142b40",
-                        padding: "9px 14px",
-                        borderRadius: 20,
-                        fontSize: 12,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {pendientes}{" "}
-                      {pendientes === 1
-                        ? "solicitud pendiente"
-                        : "solicitudes pendientes"}
-                    </div>
-                  )}
-                </div>
-
-                <button
-                  onClick={() =>
-                    abrirSeccion("administracion")
-                  }
-                  style={{
-                    background: "#e5c997",
-                    color: "#142b40",
-                    border: 0,
-                    borderRadius: 10,
-                    padding: "12px 18px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 9,
-                    marginTop: 20,
-                  }}
-                >
-                  <Users size={19} />
-
-                  Gestionar usuarios
-
-                  <ArrowRight size={17} />
-                </button>
-
-                <p
-                  style={{
-                    color: "#e5c997",
-                    fontSize: 11,
-                    marginBottom: 0,
-                    marginTop: 15,
-                  }}
-                >
-                  Melilla, calle a calle · El rincón de Lucía
-                </p>
-              </div>
-            )}
+{!comprobando&&esAdmin&&adminMount&&createPortal(<button type="button" onClick={()=>abrirSeccion("administracion")}>Gestionar usuarios {pendientes>0?" · "+pendientes+" pendientes":""}</button>,adminMount)}
 
             {/* MODULOS DE ESTUDIO */}
 
