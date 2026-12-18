@@ -1,5 +1,7 @@
 
 "use client";
+import {Desk} from "./StudyDesk";
+import {useSincronizacionMelilla} from "./SincronizacionMelilla";
 import {createPortal} from "react-dom";
 
 import { useEffect, useState } from "react";
@@ -224,7 +226,10 @@ const modules = [
   },
 ];
 
+function localStreetDay(date:string){return new Date(date).toLocaleDateString("sv-SE")}
 function Plataforma() {
+ const [studyId,setStudyId]=useState("");
+ const {datos:studyData}=useSincronizacionMelilla();
  const [adminMount,setMount]=useState<HTMLElement|null>(null);useEffect(()=>setMount(document.getElementById("streetAdmin")),[]);
   const [planMinutes,setPlanMinutes]=useState(0);
   const [section, setSection] =
@@ -261,7 +266,7 @@ function Plataforma() {
 
         if (!activo) return;
 
-        if (errorUsuario || !user) {
+        setStudyId(user?.id||'');if (errorUsuario || !user) {
           setEsAdmin(false);
           setPendientes(0);
           setNombreUsuario("");
@@ -427,6 +432,7 @@ function Plataforma() {
 
 
       <section className="container">
+ <Desk id={studyId} active={["escribe","arrastra","encuentra","rutas","errores"].includes(section)} show={section==="inicio"} rows={studyData.simulacros.map(r=>({date:localStreetDay(r.fecha),topic:r.mode||"Simulacro",total:r.total,correct:r.aciertos,grade:r.nota,mock:r.total===30&&!r.mode}))}/>
         {section === "inicio" ? (
           <>
 <div className="streetGreeting"><h2>{nombreUsuario?"¡Hola, "+nombreUsuario+"!":"¡A por tu plaza!"}</h2><span>Cada calle, un paso más hacia tu plaza.</span>{esAdmin&&pendientes>0&&<button onClick={()=>abrirSeccion("administracion")}>{pendientes} pendientes</button>}</div>

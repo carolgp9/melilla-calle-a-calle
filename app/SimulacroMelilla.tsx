@@ -1,5 +1,7 @@
 
 "use client";
+import {Desk,studyDue,gradeDue} from "./StudyDesk";
+import {callesDistritos} from "./callesDistritos";
 import {Camino,useDoubts} from "./Camino";
 import {obtenerSupabase} from "./AccesoPrivado";
 
@@ -316,6 +318,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     }
 
     if (!resultadoRef.current) {
+      gradeDue<string>(studyId,preguntas.map(c=>c.nombre),n=>n,(n,i)=>esCorrecta(respuestas[i]||"",n));
       resultadoRef.current = {
         id: String(inicio),
         fecha: new Date().toISOString(),
@@ -440,7 +443,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     setFase("examen");
   },[cargando,estadoNube,calles,datos.simulacros,datos.excluidas,planMinutes]);
 
-  function comenzar(elegidas?:Calle[]) {
+  function comenzar(elegidas?:Calle[],minutes=duracion) {
     autoStart.current=false;
     if (!elegidas && calles.length < cantidad) {
       setError(
@@ -472,8 +475,8 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     setIndice(0);
     setRevision(null);
     setInicio(ahora);
-    setLimite(ahora + duracion * 60000);
-    setTiempo(duracion * 60);
+    setDuracion(minutes);setLimite(ahora + minutes * 60000);
+    setTiempo(minutes * 60);
     setTiempoEmpleado(0);
     setError("");
     setEstadoGuardado("pendiente");
@@ -533,7 +536,15 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
     const available=calles.filter(c=>!Object.prototype.hasOwnProperty.call(datos.excluidas||{},c.nombre));
     const selected=available.filter(c=>doubts.list.includes(c.nombre));
     const hard=available.filter(c=>{const x=stats.get(c.nombre);return x&&x.miss&&x.run<2}).sort((a,b)=>stats.get(b.nombre)!.miss-stats.get(a.nombre)!.miss);
-    const paths=hard.flatMap(c=>c.trazados);
+    const dueNames=new Set(studyDue<string>(studyId)),due=available.filter(c=>dueNames.has(c.nombre));
+ const lookup=new Map(available.map(c=>[c.nombre,c] as const));
+ const zones=Object.entries(callesDistritos).map(([name,list])=>{
+ const names=list.map(x=>[x.nombre,...x.nombresMapa].find(n=>lookup.has(n))).filter((n):n is string=>!!n);
+ const group=Array.from(new Set(names)).map(n=>lookup.get(n)!);
+ const mastered=group.filter(c=>(stats.get(c.nombre)?.run||0)>=2).length;
+ return {name,group,mastered,total:list.length}
+ }).sort((a,b)=>a.name.localeCompare(b.name,"es",{numeric:true}));
+ const paths=available.flatMap(c=>c.trazados);
     const lat=paths.flat().map(p=>p[0]),lng=paths.flat().map(p=>p[1]);
     const left=Math.min(...lng),top=Math.max(...lat);
     const scale=Math.min(300/Math.max(.001,Math.max(...lng)-left),220/Math.max(.001,top-Math.min(...lat)));
@@ -542,13 +553,21 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
       <div style={{ display: "grid", gap: 20 }}>
         <div>
           <h2>Simulacros de examen</h2>
+ <button className="btn" disabled={available.length<30||estadoNube!=="sincronizado"} onClick={()=>comenzar(mezclar(available).slice(0,30),30)}>Practicar 30 calles · 30 min</button>
+ <p>Objetivo de la prueba de Policía Local · 25 aciertos de 30. Aquí se muestran los viales uno a uno.</p>
+ {!!due.length&&<button className="btn" onClick={()=>comenzar(due,0)}>Repaso programado · {due.length}</button>}
+ <details style={{padding:12,borderRadius:12,background:"#eff5fa"}}><summary>Dominio por barrio · {zones.length} zonas</summary>
+ <p>Dos aciertos consecutivos para dominar una calle. El porcentaje usa los viales disponibles en el mapa. Pulsa una zona para practicar los que faltan.</p>
+ {zones.map(z=>{const left=z.group.filter(c=>(stats.get(c.nombre)?.run||0)<2);return <div key={z.name} style={{display:"flex",alignItems:"center",gap:9,flexWrap:"wrap",padding:6}}>
+ <b>Barrio {z.name}</b><progress value={z.mastered} max={z.group.length||1}/><span>{z.group.length?Math.round(100*z.mastered/z.group.length)+"%":"—"} · {z.mastered}/{z.group.length} dominadas · {z.total} en lista</span>
+ <button disabled={!left.length||estadoNube!=="sincronizado"} onClick={()=>comenzar(mezclar(left).slice(0,30),0)}>Reforzar</button></div>})}</details>
           <Camino rows={rows} count={selected.length} streets={[...stats.values()].filter(x=>x.run>=2).length} review={()=>comenzar(selected)} disabled={estadoNube!=="sincronizado"}/>
           <details style={{background:"#f2f7fc",color:"#19394c",padding:15,borderRadius:14}}>
-          <summary>🗺️ Mis calles difíciles ({hard.length})</summary>
-          {hard.length?<><svg viewBox="0 0 320 240" width="100%" aria-label="Calles con errores en rojo" style={{background:"white",marginTop:12}}>
-          {[calles,hard].map((group,i)=><g key={i} stroke={i?"#b23127":"#c6d6db"} strokeWidth={i?3:1} fill="none">
-          {group.map(c=><g key={c.nombre}><title>{c.nombre}</title>{c.trazados.map((t,j)=><polyline key={j} points={t.map(p=>[10+(p[1]-left)*scale,10+(top-p[0])*scale].join(",")).join(" ")}/>)}</g>)}</g>)}</svg>
-          <button type="button" onClick={()=>comenzar(hard)} disabled={estadoNube!=="sincronizado"} style={{background:"#166863",color:"white",padding:12,borderRadius:10}}>Practicar las calles en rojo</button>
+          <summary>🗺️ Mapa de calor · {hard.length} calles difíciles</summary>
+          {available.length?<><p>Gris sin practicar · verde dominada · ámbar un fallo · rojo dos o más fallos pendientes.</p><svg viewBox="0 0 320 240" width="100%" aria-label="Calles con errores en rojo" style={{background:"white",marginTop:12}}>
+          {[available,hard].map((group,i)=><g key={i} stroke={i?"#b23127":"#c6d6db"} strokeWidth={i?3:1} fill="none">
+          {group.map(c=><g key={c.nombre} stroke={i?((stats.get(c.nombre)?.miss||0)>1?"#b23127":"#d78712"):(stats.get(c.nombre)?.run||0)>=2?"#078660":stats.has(c.nombre)?"#669ec5":"#c6d6db"}><title>{c.nombre}</title>{c.trazados.map((t,j)=><polyline key={j} points={t.map(p=>[10+(p[1]-left)*scale,10+(top-p[0])*scale].join(",")).join(" ")}/>)}</g>)}</g>)}</svg>
+          <button type="button" onClick={()=>comenzar(hard)} disabled={!hard.length||estadoNube!=="sincronizado"} style={{background:"#166863",color:"white",padding:12,borderRadius:10}}>Practicar todos los fallos</button>
           {hard.map(c=><div key={c.nombre}>{c.nombre} · {stats.get(c.nombre)?.miss} fallos</div>)}</>:" Aquí aparecerán las calles falladas hasta que las aciertes dos veces seguidas."}
           </details>
 
@@ -712,8 +731,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
   if (fase === "examen") {
     const actual = preguntas[indice];
 
-    return (
-      <div style={{ display: "grid", gap: 18 }}>
+    return (<div style={{ display: "grid", gap: 18 }}><Desk id={studyId} active={true} show={false} rows={[]}/>
         <h2>Simulacro de examen</h2>{doubts.mark(actual.nombre)}
 
         <div
@@ -1067,7 +1085,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
           {nota.toFixed(2)}
         </div>
 
-        <p>Sobre 10 puntos</p>
+        <p>Sobre 10 puntos</p>{preguntas.length===30&&<strong>{aciertos>=25?"Objetivo alcanzado":"Objetivo pendiente"} · {aciertos}/30</strong>}
 
         <h3 style={{ color: "#ffffff" }}>
           {nota >= 9
