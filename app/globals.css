@@ -390,3 +390,31 @@ footer {
     transform: none !important;
   }
 }
+
+/* Inicio compacto */
+main:has(> .container > .grid) > header.hero{padding:12px;border-radius:0 0 14px 14px}
+main:has(> .container > .grid) > header.hero :is(div,p){display:none}
+main:has(> .container > .grid) > header.hero h1{font-size:clamp(18px,2.1vw,23px)!important}
+main:has(> .container > .grid) > header.hero svg{width:22px;height:22px}
+main>.container:has(>.grid){padding:10px 14px;max-width:1180px}
+main>.container:has(>.grid)>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px!important;margin-bottom:8px!important;border-radius:11px!important;box-shadow:none!important}
+main>.container:has(>.grid)>div:first-child h2{font-size:16px!important;margin:0!important}
+main>.container:has(>.grid)>div:first-child p{display:none}
+main>.container:has(>.grid)>div:first-child>div{padding:4px 8px!important;font-size:11px!important}
+main>.container:has(>.grid)>section:first-of-type{padding:10px 14px!important;margin:0 0 8px!important;border-radius:12px!important}
+main>.container:has(>.grid)>section:first-of-type h2{font-size:16px!important}
+main>.container:has(>.grid)>section:first-of-type p{font-size:13px!important;margin:4px 0!important}
+main>.container:has(>.grid)>section:first-of-type button{padding:8px!important;min-height:36px}
+main>.container:has(>.grid)>div:has(>button>svg):not(.grid){display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:8px 14px!important;margin-bottom:9px!important;border-radius:12px!important;gap:6px}
+main>.container:has(>.grid)>div:has(>button>svg):not(.grid) :is(p,div>svg){display:none}
+main>.container:has(>.grid)>div:has(>button>svg):not(.grid) h2{margin:0!important;font-size:15px}
+main>.container:has(>.grid)>div:has(>button>svg):not(.grid)>button{margin:0!important;padding:8px 12px!important}
+main>.container>.grid{gap:10px}
+main>.container>.grid>article.card{padding:12px!important;min-height:0;border-radius:12px!important}
+main>.container>.grid>article.card>div:first-of-type{width:30px!important;height:30px!important;margin-bottom:1px!important;border-radius:9px!important}
+main>.container>.grid>article.card>div:first-of-type svg{width:19px;height:19px}
+main>.container>.grid>article.card h2{font-size:15px!important;margin:5px 0!important}
+main>.container>.grid>article.card p{font-size:13px;line-height:1.35!important;margin:0 0 8px}
+main>.container>.grid>article.card .btn{font-size:13px;padding:8px;min-height:36px}
+@media(min-width:850px){main>.container:has(>.grid)>section:first-of-type{display:grid;grid-template-columns:1fr 38%;column-gap:12px;align-items:center}main>.container:has(>.grid)>section:first-of-type>div{grid-column:2;grid-row:1/4}}
+@media(pointer:coarse){main>.container>.grid>article.card .btn,main>.container:has(>.grid)>section:first-of-type button{min-height:42px}}
