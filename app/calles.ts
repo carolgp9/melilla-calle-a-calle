@@ -209,3 +209,72 @@ export function normalizarNombre(nombre: string) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+
+// Planos de la academia, IGN / CartoCiudad y © OpenStreetMap contributors (ODbL).
+// OSM 1012474555, 301779429, 301794729, 1183393443, 31770961, 1028665880.
+// Una referencia puntual tiene una sola coordenada y se representa con un círculo.
+// Se mantiene separada de los juegos generales que necesitan una línea.
+export const referenciasZona: Record<string,string> = {
+  "Túnel Virgen de la Victoria": "Entrada junto a la pasarela del foso del Hornabeque. El punto indica la boca del túnel.",
+  "Rampa de la Florentina": "Curva de subida que figura como Cuesta de la Florentina en OpenStreetMap.",
+  "Callejón Río de Oro": "Acceso desde Primero de Mayo junto a Doctor Juan Ríos García. Tramo orientativo.",
+  "Acceso Río Nalón": "Entrada a Río Nalón desde Río Adaja junto a la plaza de los Ríos.",
+  "Calle República de Surinam": "Arranque peatonal en Méjico, entre las prolongaciones de Perú y Bolivia. No se conoce el recorrido completo.",
+  "Calle Alférez Roldán González": "El listado dice Roldán Pérez. El plano de Batería Jota y el IGN indican Roldán González. Se aceptan ambas respuestas.",
+  "Calle Doctor Don Rafael Carroquino Cañas": "Eje entre Hermanos de La Salle y el cruce de Hidum con Francisco Pizarro. Identificado por el plano de Batería Jota.",
+  "Plaza Maestro Alfonso García Zafra": "Referencia provisional del plano de la academia en Pedro de Mendoza con Sargento Sousa Oliveira. CartoCiudad sitúa el portal en otro punto. Fuera de simulacros.",
+  "Puente de Setolazar": "Pasarela entre los puentes del General Marina y de la Policía Local. Identificación por posición en el plano.",
+  "Plaza de los Abogados del Turno de Oficio": "Referencia junto al colegio de abogados, Querol 44, esquina con Españoleto.",
+  "Isleta de las Flores": "Contorno en el encuentro de Azucena, Huerta Cabo y paseo de las Rosas.",
+  "Plaza Madre Adelina": "Paseo interior en Pedro Navarro, entre Carlos V y Marqués de Montemar.",
+  "Glorieta General Fernandez Capalleja": "Anillo de la carretera de Alfonso XIII junto a la avenida de las Tres Mujeres.",
+  "Plaza Pedro Aguilar Manzanares": "Punto orientativo del espacio junto al recodo de Periodista Francisco Roldán Pérez, hacia Doctor Joaquín Lamas Montes.",
+  "Paseo de Ronda": "El listado estaba cortado como «Ronda de».",
+  "Pasaje de las Victorias": "En el listado figuraba «Plaza Pasaje de la». Corresponde al pasaje junto a la plaza de las Victorias.",
+  "Escaleras de acceso al barrio de la Victoria": "Escalinata que conecta las calles Mesones y Napoleón con el paseo de Ronda."
+};
+
+export const puntosZona: Record<string,[number,number]> = {
+  "Túnel Virgen de la Victoria": [
+    35.2941191,
+    -2.9356616
+  ],
+  "Acceso Río Nalón": [
+    35.297997,
+    -2.942467
+  ],
+  "Calle República de Surinam": [
+    35.2990031,
+    -2.9499724
+  ],
+  "Plaza Maestro Alfonso García Zafra": [
+    35.296448,
+    -2.951005
+  ],
+  "Plaza de los Abogados del Turno de Oficio": [
+    35.2895563,
+    -2.9430094
+  ],
+  "Plaza Pedro Aguilar Manzanares": [
+    35.27976,
+    -2.94759
+  ]
+};
+
+const tramosZona: Calle[] = [
+  {nombre:"Rampa de la Florentina",trazados:[[[35.2927364,-2.9336732],[35.2925296,-2.9332877]],[[35.2925296,-2.9332877],[35.2924863,-2.9331901],[35.2924714,-2.9331136],[35.2924649,-2.9330354],[35.2924669,-2.9329568],[35.2924774,-2.9328792],[35.2924962,-2.932804],[35.292523,-2.9327326],[35.2925573,-2.9326661],[35.2925908,-2.9326084],[35.2926365,-2.9325527],[35.2926892,-2.9325077],[35.2927463,-2.9324718],[35.2930551,-2.9323346],[35.2930828,-2.9323157],[35.2931086,-2.9322932],[35.2931323,-2.9322675],[35.2931603,-2.9322471],[35.2931916,-2.9322378],[35.2932236,-2.9322425],[35.2932522,-2.9322604],[35.293274,-2.9322895],[35.2932861,-2.932326],[35.2932866,-2.9323696],[35.2932733,-2.9324101],[35.2932484,-2.9324413],[35.2932157,-2.9324584],[35.2931801,-2.9324588],[35.293152,-2.9324538],[35.2931236,-2.9324562],[35.2930958,-2.932464],[35.2929255,-2.9325434],[35.2929013,-2.932562],[35.292885,-2.9325906],[35.2928792,-2.9326247]]]},
+  {nombre:"Callejón Río de Oro",trazados:[[[35.2906606,-2.9470676],[35.2905127,-2.9469037],[35.2904896,-2.9468415],[35.2904766,-2.9467775],[35.2904704,-2.9467223],[35.2904635,-2.9466597],[35.2904584,-2.9466107],[35.2904499,-2.9465521],[35.2904234,-2.9464797],[35.2904022,-2.9464377],[35.2903819,-2.9463907]]]},
+  {nombre:"Calle Doctor Don Rafael Carroquino Cañas",trazados:[[[35.2945609,-2.9478383],[35.2943296,-2.9484434],[35.2940433,-2.9491925],[35.2939698,-2.9493849],[35.2937946,-2.9498435],[35.2936839,-2.9501237]]]},
+  {nombre:"Puente de Setolazar",trazados:[[[35.2860597,-2.9396423],[35.2863795,-2.9394833]]]},
+  {nombre:"Isleta de las Flores",trazados:[[[35.2733582,-2.9396998],[35.273197,-2.939718]],[[35.2729073,-2.9397488],[35.272702,-2.9397706]],[[35.273197,-2.939718],[35.2729073,-2.9397488]],[[35.2732732,-2.9401803],[35.2732475,-2.9401055],[35.2732356,-2.9400787],[35.2732124,-2.9400484],[35.2731819,-2.9400268],[35.273125,-2.9399927],[35.2728858,-2.9398532],[35.272702,-2.9397706]],[[35.2733582,-2.9396998],[35.2732732,-2.9401803]]]},
+  {nombre:"Plaza Madre Adelina",trazados:[[[35.2838281,-2.9404181],[35.2838456,-2.9403381],[35.2839715,-2.9403716],[35.2839819,-2.9403621],[35.283989,-2.9403488],[35.283992,-2.9403338],[35.2839906,-2.9403185],[35.2839852,-2.9403046],[35.2839288,-2.940265],[35.2839204,-2.940245],[35.2839165,-2.9402231],[35.2839173,-2.9402006],[35.2839248,-2.9401744],[35.2839387,-2.9401524],[35.2839498,-2.9401501],[35.28396,-2.9401443],[35.2839717,-2.9401306],[35.2839782,-2.9401125],[35.2839786,-2.9400927],[35.2839772,-2.9400726],[35.2839814,-2.9400531],[35.2839937,-2.940033],[35.2840118,-2.9400211],[35.2840323,-2.9400196],[35.2841089,-2.9400343],[35.2841279,-2.9399095]]]},
+  {nombre:"Glorieta General Fernandez Capalleja",trazados:[[[35.2820901,-2.9511686],[35.2820918,-2.951181],[35.2820924,-2.9511936],[35.2820919,-2.9512061],[35.2820903,-2.9512185],[35.2820876,-2.9512308],[35.2820838,-2.9512427],[35.2820791,-2.9512543],[35.2820733,-2.9512654],[35.2820666,-2.951276],[35.282059,-2.951286],[35.2820505,-2.9512952],[35.2820413,-2.9513037],[35.2820313,-2.9513113]],[[35.2819376,-2.95107],[35.2819451,-2.9510664],[35.2819528,-2.9510635],[35.2819608,-2.9510612],[35.2819689,-2.9510597],[35.2819771,-2.9510588],[35.2819854,-2.9510587],[35.2819937,-2.9510592],[35.2820018,-2.9510605],[35.2820099,-2.9510625],[35.2820177,-2.9510652],[35.2820253,-2.9510685],[35.2820325,-2.9510725],[35.2820394,-2.9510771],[35.2820459,-2.9510822],[35.2820519,-2.9510879],[35.2820574,-2.9510941],[35.2820623,-2.9511007]],[[35.2819305,-2.9513099],[35.2819177,-2.9512998],[35.2819094,-2.9512911],[35.2819018,-2.9512818],[35.281895,-2.9512719],[35.281889,-2.9512615],[35.2818839,-2.9512506],[35.2818797,-2.9512393],[35.2818765,-2.9512277],[35.2818743,-2.9512159],[35.281873,-2.951204],[35.2818728,-2.951192],[35.2818729,-2.9511799]],[[35.2818729,-2.9511799],[35.281874,-2.9511679],[35.2818762,-2.951156],[35.2818794,-2.9511444],[35.2818836,-2.9511331],[35.2818888,-2.9511222],[35.2818949,-2.9511118],[35.2819019,-2.951102],[35.2819097,-2.9510929],[35.2819183,-2.9510844],[35.2819277,-2.9510768],[35.2819376,-2.95107]],[[35.2820313,-2.9513113],[35.2820242,-2.9513153],[35.2820167,-2.9513187],[35.282009,-2.9513214],[35.2820011,-2.9513234],[35.281993,-2.9513247],[35.2819848,-2.9513254],[35.2819766,-2.9513252],[35.2819685,-2.9513244],[35.2819605,-2.9513229],[35.2819526,-2.9513206],[35.2819449,-2.9513177],[35.2819376,-2.9513141],[35.2819305,-2.9513099]],[[35.2820623,-2.9511007],[35.2820693,-2.9511109],[35.2820754,-2.9511217],[35.2820806,-2.9511329],[35.2820848,-2.9511445],[35.282088,-2.9511565],[35.2820901,-2.9511686]]]}
+];
+
+export async function cargarCallesZona():Promise<Calle[]> {
+  const calles = await cargarCalles();
+  const nombres = new Set(calles.map(c=>c.nombre));
+  const puntos = Object.entries(puntosZona).map(([nombre,punto])=>({nombre,trazados:[[punto]]}));
+  return [...calles, ...[...tramosZona,...puntos].filter(c=>!nombres.has(c.nombre))];
+}

@@ -1817,8 +1817,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
       "tipo": "CALLE"
     },
     {
-      "nombre": "Acceso Río Nalón,",
-      "nombresMapa": [],
+      "nombre": "Acceso Río Nalón",
+      "nombresMapa": ["Acceso Río Nalón"],
       "referencia": "204",
       "textoAcademia": "RÍO NALÓN,",
       "tipo": "ACCESO"
@@ -2816,8 +2816,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
       "tipo": "CALLE"
     },
     {
-      "nombre": "Calle Alférez Roldán Pérez",
-      "nombresMapa": [],
+      "nombre": "Calle Alférez Roldán González",
+      "nombresMapa": ["Calle Alférez Roldan González"],
       "referencia": "318",
       "textoAcademia": "ALFÉREZ ROLDÁN PÉREZ",
       "tipo": "CALLE"
@@ -6313,8 +6313,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
       "tipo": "CALLE"
     },
     {
-      "nombre": "Ronda de",
-      "nombresMapa": [],
+      "nombre": "Paseo de Ronda",
+      "nombresMapa": ["Paseo Ronda"],
       "referencia": "722",
       "textoAcademia": "De",
       "tipo": "RONDA"
@@ -6365,8 +6365,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
       "tipo": "PLAZA"
     },
     {
-      "nombre": "Plaza Pasaje de la",
-      "nombresMapa": [],
+      "nombre": "Pasaje de las Victorias",
+      "nombresMapa": ["Pasaje de las Victorias"],
       "referencia": "728",
       "textoAcademia": "Pasaje de la",
       "tipo": "PLAZA"
@@ -6456,8 +6456,8 @@ export const callesDistritos: Record<string,CalleDistrito[]> = {
       "tipo": "CALLE"
     },
     {
-      "nombre": "Acceso Escaleras",
-      "nombresMapa": [],
+      "nombre": "Escaleras de acceso al barrio de la Victoria",
+      "nombresMapa": ["Escalinata Acceso Barrio de la Victoria"],
       "referencia": "739",
       "textoAcademia": "Escaleras",
       "tipo": "ACCESO"
@@ -6679,7 +6679,8 @@ export function obtenerCallesDistrito(id:string){return [...(callesDistritos[id]
 export function contarCallesDistrito(id:string){return obtenerCallesDistrito(id).length;}
 export function distritoDisponible(id:string){return contarCallesDistrito(id)>0;}
 export function obtenerTotalCalles(){return new Set(Object.values(callesDistritos).flat().map(c=>c.nombre)).size;}
-export function respuestaExacta(a:string,b:string){return a.trim().normalize("NFC")===b.trim().normalize("NFC");}
+export function respuestaExacta(a:string,b:string){const valor=(s:string)=>s.trim().normalize("NFC").replace(/^Calle Alférez Roldán Pérez$/, "Calle Alférez Roldán González");
+  return valor(a)===valor(b);}
 
 const equivalenciasGlobales: string[][] = [
   ["1.1", "Plaza de Estopiñan", "Plaza Pedro de Estopiñan"],

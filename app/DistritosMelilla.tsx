@@ -1,7 +1,7 @@
 
 "use client";
 
-import { cargarCalles } from "./calles";
+import { cargarCallesZona, referenciasZona, puntosZona } from "./calles";
 import { useSincronizacionMelilla } from "./SincronizacionMelilla";
 import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
@@ -456,7 +456,7 @@ const vacioZona:CuadernoZona = {favoritas:[], sesiones:[]};
 const catalogoZona = todosBarrios.flatMap(({barrio}) =>
   obtenerCallesDistrito(barrio.id).map(c => ({...c,zona:barrio.id})));
 const claveVia = (s:string) => normalizar(s).replace(/[.,;:]/g,"").replace(/\s+/g," ");
-const ambigua = "Glorieta General Fernandez Capalleja";
+
 
 function calcularRachas(sesiones:SesionZona[]) {
   const ultimas = new globalThis.Map<string,boolean[]>();
@@ -514,9 +514,9 @@ export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
   useEffect(()=>{
     let activo=true;
     setErrorMapa(false);
-    cargarCalles().then(vias=>{
+    cargarCallesZona().then(vias=>{
       if(!activo)return;
-      const nombres=new Set(vias.filter(v=>v.trazados.some(t=>t.length>=2 &&
+      const nombres=new Set(vias.filter(v=>v.trazados.some(t=>(t.length>=2 || (t.length===1 && !!puntosZona[v.nombre])) &&
         t.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)))).map(v=>claveVia(v.nombre)));
       setMapa(new Set(catalogoZona.filter(c=> 
         [c.nombre,...c.nombresMapa].some(n=>nombres.has(claveVia(n)))).map(c=>c.nombre)));
@@ -889,8 +889,11 @@ export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
               <button key={b.id} onClick={()=>abrirBarrio(d,b)} style={{...tarjeta,textAlign:"left",cursor:"pointer",padding:12}}>
                 <strong>{b.id} · {b.nombre}</strong>{indicador(b.id)}
               </button>)}</div>
-            <p>Fuera de la práctica por falta de un trazado propio</p>
-            {catalogoZona.filter(c=>!mapa.has(c.nombre)).map(c=><div key={c.zona+c.nombre} style={{fontSize:13,marginBottom:5}}>{c.zona} · {c.nombre}{c.nombre===ambigua?" (trazado propio sin verificar)":""}</div>)}
+            <p>{disponibles.length} de {catalogoZona.length} entradas con referencia. Los círculos indican lugares concretos, no límites ni longitudes.</p>
+            <details><summary>Notas sobre las 17 ubicaciones revisadas</summary>
+              {Object.entries(referenciasZona).map(([nombre,nota])=><p key={nombre}><b>{nombre}</b> · {nota}</p>)}
+            </details>
+            {catalogoZona.filter(c=>!mapa.has(c.nombre)).map(c=><div key={c.zona+c.nombre} style={{fontSize:13,marginBottom:5}}>{c.zona} · {c.nombre}</div>)}
           </details>
         </>}
       </section>}
@@ -1339,6 +1342,7 @@ export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
 
                     <strong style={{ color: azul, flex: 1 }}>
                       {calle.nombre}
+                      {referenciasZona[calle.nombre] && <small style={{display:"block",fontWeight:400,marginTop:4}}>{referenciasZona[calle.nombre]}</small>}
                     </strong>
 
                     {mapa?.has(calle.nombre) ? (
@@ -1348,7 +1352,7 @@ export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
                         onClick={()=>alternar(calle.nombre)}>
                         {libro.favoritas.includes(calle.nombre)?"★":"☆"}
                       </button>
-                    ) : <small>{!mapa?"…":calle.nombre===ambigua?"En revisión":"Sin trazado"}</small>}
+                    ) : <small>{!mapa?"…":"Sin trazado"}</small>}
                   </div>
                 ))}
               </div>

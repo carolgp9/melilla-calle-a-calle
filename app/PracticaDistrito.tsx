@@ -12,6 +12,7 @@ import L from "leaflet";
 
 import {
   MapContainer,
+  CircleMarker,
   Polyline,
   Tooltip,
   useMap,
@@ -22,7 +23,7 @@ import "leaflet/dist/leaflet.css";
 import MapaBase from "./MapaBase";
 import { useSincronizacionMelilla } from "./SincronizacionMelilla";
 
-import { cargarCalles } from "./calles";
+import { cargarCallesZona, referenciasZona, puntosZona } from "./calles";
 
 import {
   obtenerCallesDistrito,
@@ -216,6 +217,8 @@ function MapaPregunta({
 
       <AjustarMapa calle={calle} />
 
+      {puntosZona[calle.nombre] ? <CircleMarker center={puntosZona[calle.nombre]} radius={11}
+        pathOptions={{color:azul,fillColor:color,fillOpacity:1,weight:3}}/> : <>
       <Polyline
         positions={calle.trazados}
         pathOptions={{
@@ -235,6 +238,7 @@ function MapaPregunta({
           interactive: false,
         }}
       />
+      </>}
     </MapContainer>
   );
 }
@@ -338,7 +342,7 @@ export default function PracticaDistrito({
           seleccionGlobal ?? obtenerCallesDistrito(barrioId).map(c => ({...c, zona: barrioId}));
 
         const callejero =
-          await cargarCalles();
+          await cargarCallesZona();
 
         const indiceMapa = new Map<string, typeof callejero>();
         for (const via of callejero) {
@@ -362,7 +366,7 @@ export default function PracticaDistrito({
                   )
                   .filter(
                     (trazado) =>
-                      trazado.length >= 2 &&
+                      (trazado.length >= 2 || (trazado.length === 1 && !!puntosZona[calle.nombre])) &&
                       trazado.every(
                         (punto) =>
                           Number.isFinite(
@@ -383,7 +387,8 @@ export default function PracticaDistrito({
             })
             .filter(
               (calle) =>
-                calle.trazados.length > 0
+                calle.trazados.length > 0 &&
+                !(esSimulacro && calle.nombre === "Plaza Maestro Alfonso García Zafra")
             );
 
         if (!activo) return;
@@ -414,7 +419,7 @@ export default function PracticaDistrito({
     return () => {
       activo = false;
     };
-  }, [barrioId, intento, seleccionGlobal]);
+  }, [barrioId, intento, seleccionGlobal, esSimulacro]);
 
   useEffect(() => {
     if (fase !== "jugando") return;
@@ -951,8 +956,7 @@ export default function PracticaDistrito({
                 lineHeight: 1.7,
               }}
             >
-              La clasificación de estas
-              calles es provisional.
+              Los círculos indican puntos de referencia, no recorridos completos. Las ubicaciones provisionales se explican en el listado del barrio.
               Comprueba las denominaciones
               con el plano de la academia.
             </div>
@@ -1687,6 +1691,7 @@ export default function PracticaDistrito({
                       <strong>
                         {posicion + 1}.{" "}
                         {item.calle.nombre}
+                        {referenciasZona[item.calle.nombre] && <small style={{display:"block",fontWeight:400}}>{referenciasZona[item.calle.nombre]}</small>}
                       </strong>
                     </div>
 
@@ -1882,7 +1887,11 @@ function prepararGrupos(vias:Calle[]) {
 }
 
 function DesdeCero({calles,opciones}: {calles:Calle[];opciones:Props}) {
-  const grupos=useMemo(()=>prepararGrupos(calles),[calles]);
+  // Mantener intactas las lecciones anteriores y sus puntos de reanudación.
+  const grupos=useMemo(()=>[
+    ...prepararGrupos(calles.filter(c=>!referenciasZona[c.nombre])),
+    ...prepararGrupos(calles.filter(c=>!!referenciasZona[c.nombre]))
+  ],[calles]);
   const clave=opciones.claveLocal ? opciones.claveLocal+":inicio2" : "";
   function nuevo(grupo:number):PasoInicial{
     const orden=grupos[grupo].map((_,i)=>i);
@@ -1926,6 +1935,7 @@ function DesdeCero({calles,opciones}: {calles:Calle[];opciones:Props}) {
     if(veredicto!==null)return;
     const limpiar=(s:string)=>normalizar(s).replace(/^(calle|avenida|plaza|paseo|callejón|callejon) /,"");
     setVeredicto(paso.fase===1 ? valor===actual.nombre :
+      (actual.nombre==="Calle Alférez Roldán González" && limpiar(valor)==="alferez roldan perez") ||
       normalizar(valor)===normalizar(actual.nombre) || limpiar(actual.nombre)===normalizar(valor));
   }
   function siguientePaso(){
@@ -1952,10 +1962,16 @@ function DesdeCero({calles,opciones}: {calles:Calle[];opciones:Props}) {
       <strong>{paso.fase===1?"¿Qué vía está marcada?":"Escribe el nombre de la vía marcada."} · Quedan {paso.cola.length}</strong>}
     <MapContainer center={[35.29,-2.94]} zoom={15} minZoom={12} maxZoom={19} preferCanvas
       style={{width:"100%",height:"clamp(240px,38vh,420px)",background:"#ebe9e0",borderRadius:12}}>
-      <MapaBase/><AjustarMapa calle={vista}/>
+      <MapaBase/><AjustarMapa calle={foco!==null ? grupo[foco] : (!estudiar && !fin && referenciasZona[actual.nombre] ? actual : vista)}/>
       {grupo.map((c,i)=>{
         const visible=estudiar||fin;
         if(!visible&&indice!==i)return null;
+        if(puntosZona[c.nombre])return <CircleMarker key={String(visible)+c.nombre}
+          center={puntosZona[c.nombre]} radius={foco===i?13:10}
+          pathOptions={{color:"white",weight:2,fillColor:visible?colores[i]:"#005caa",fillOpacity:foco===null||foco===i?1:0.2}}
+          eventHandlers={{click:()=>{if(visible)setFoco(i)}}}>
+          {visible&&<Tooltip permanent direction="top">{i+1} · {c.nombre}</Tooltip>}
+        </CircleMarker>;
         return <Polyline key={String(visible)+c.nombre} positions={c.trazados}
           pathOptions={{color:visible?colores[i]:"#005caa",weight:foco===i?12:8,opacity:foco===null||foco===i?1:0.18}}
           eventHandlers={{click:()=>{if(visible)setFoco(i)}}}>
@@ -1964,6 +1980,7 @@ function DesdeCero({calles,opciones}: {calles:Calle[];opciones:Props}) {
       })}
     </MapContainer>
     {(estudiar||fin)?<>
+      {grupo.filter(c=>referenciasZona[c.nombre]).map(c=><small key={"nota"+c.nombre}><b>{c.nombre}</b> · {referenciasZona[c.nombre]}</small>)}
       {grupo.map((c,i)=><div key={c.nombre} style={{display:"flex",gap:6}}>
         <button style={{...boton,flex:1,background:colores[i],border:0,padding:9}} onClick={()=>setFoco(foco===i?null:i)}>{i+1} · {c.nombre}</button>
         <button style={{...boton,background:"#fff6dd",color:"#774600"}} aria-label={"Favorita: "+c.nombre} aria-pressed={opciones.favoritas?.includes(c.nombre)}

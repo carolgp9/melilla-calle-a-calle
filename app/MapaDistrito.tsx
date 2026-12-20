@@ -11,6 +11,7 @@ import L from "leaflet";
 
 import {
   MapContainer,
+  CircleMarker,
   Polyline,
   Tooltip,
   useMap,
@@ -21,7 +22,7 @@ import "leaflet/dist/leaflet.css";
 import MapaBase from "./MapaBase";
 
 import {
-  cargarCalles,
+  cargarCallesZona, puntosZona, referenciasZona,
 } from "./calles";
 
 import {
@@ -207,7 +208,7 @@ export default function MapaDistrito({
       setError("");
 
       try {
-        const datos = await cargarCalles();
+        const datos = await cargarCallesZona();
 
         if (!Array.isArray(datos)) {
           throw new Error(
@@ -261,7 +262,7 @@ export default function MapaDistrito({
           )
           .filter(
             (trazado) =>
-              trazado.length >= 2 &&
+              (trazado.length >= 2 || (trazado.length===1 && !!puntosZona[calle.nombre])) &&
               trazado.every(
                 (punto) =>
                   Number.isFinite(punto[0]) &&
@@ -729,7 +730,7 @@ export default function MapaDistrito({
                       revision={revision}
                     />
 
-                    {localizadas.map(
+                    {localizadas.filter(c=>!puntosZona[c.nombre]).map(
                       (calle) => (
                         <Polyline
                           key={
@@ -749,7 +750,7 @@ export default function MapaDistrito({
                       )
                     )}
 
-                    {localizadas.map(
+                    {localizadas.filter(c=>!puntosZona[c.nombre]).map(
                       (calle) => (
                         <Polyline
                           key={
@@ -798,7 +799,14 @@ export default function MapaDistrito({
                         </Polyline>
                       )
                     )}
+                    {localizadas.filter(c=>puntosZona[c.nombre]).map(c=>
+                      <CircleMarker key={c.nombre} center={puntosZona[c.nombre]} radius={9}
+                        pathOptions={{color:azul,fillColor:seleccionada===c.nombre?verde:dorado,fillOpacity:1}}
+                        eventHandlers={{click:()=>seleccionarCalle(c)}}>
+                        <Tooltip key={String(mostrarNombres)} permanent={mostrarNombres} direction="top">{c.nombre}</Tooltip>
+                      </CircleMarker>)}
                   </MapContainer>
+
                 ) : (
                   <div
                     style={{
@@ -1066,11 +1074,12 @@ export default function MapaDistrito({
               </strong>
 
               <p>
-                Clasificación de estudio
+                {seleccionada && referenciasZona[seleccionada] && <strong>{referenciasZona[seleccionada]} </strong>}
+                Los círculos indican referencias puntuales. Clasificación de estudio
                 basada en los planos
                 de la academia.
                 Los trazados proceden
-                de OpenStreetMap.
+                del IGN y de OpenStreetMap, con referencias de CartoCiudad.
                 La clasificación y las
                 denominaciones están
                 pendientes de revisión
