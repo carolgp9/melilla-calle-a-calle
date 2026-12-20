@@ -469,7 +469,7 @@ function Plataforma() {
             {/* MODULOS DE ESTUDIO */}
 
             <div className="grid">
-              {(esAdmin ? [desdeCero, ...modules] : modules).map((module) => {
+              {[desdeCero, ...modules].map((module) => {
                 const Icon = module.icon;
 
                 const esDistritos =
