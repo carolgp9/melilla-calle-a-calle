@@ -134,6 +134,42 @@ export async function cargarCalles(): Promise<Calle[]> {
       calle.trazados?.length > 0
   );
 
+  // CartoCiudad (Melilla). Conservar los nombres de la academia
+  // sin repetir el mismo trazado como otra pregunta.
+  const cambios = new Map([
+    ["Calle del Cementerio", "Plaza del Cementerio"],
+    ["Paseo Playa de la Hipica", "Paseo Francisco Saro Gandarillas"],
+  ]);
+  for (const calle of callesOriginales) {
+    const nombre = cambios.get(calle.nombre);
+    if (nombre && !callesOriginales.some(c => c.nombre === nombre)) {
+      calle.nombre = nombre;
+    }
+  }
+
+  // Los portales de Ángel Castro quedan entre Reyes Católicos y
+  // Cardenal Cisneros. Lope de Vega continúa al otro lado del cruce.
+  const lope = callesOriginales.find(c => c.nombre === "Calle Lope de Vega");
+  const tramo = lope?.trazados.find(t =>
+    t.length === 2 &&
+    t.some(([lat, lon]) => lat === 35.2944393 && lon === -2.9423888) &&
+    t.some(([lat, lon]) => lat === 35.2947177 && lon === -2.9429328)
+  );
+  if (lope && tramo && lope.trazados.length > 1) {
+    lope.trazados = lope.trazados.filter(t => t !== tramo);
+    if (!callesOriginales.some(c => c.nombre === "Calle Ángel Castro Maestro")) {
+      callesOriginales.push({ nombre: "Calle Ángel Castro Maestro", trazados: [tramo] });
+    }
+  }
+
+  // © OpenStreetMap contributors, way 38489603 (ODbL).
+  if (!callesOriginales.some(c => c.nombre === "Puente Camellos")) {
+    callesOriginales.push({
+      nombre: "Puente Camellos",
+      trazados: [[[35.2903064, -2.9466353], [35.2902764, -2.946894], [35.2902348, -2.9473172]]],
+    });
+  }
+
   const callesNuevas = callesIGNRevision7.filter(
     (nueva) =>
       !callesOriginales.some(
