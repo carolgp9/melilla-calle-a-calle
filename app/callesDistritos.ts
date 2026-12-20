@@ -6829,7 +6829,6 @@ const equivalenciasRevisionFinal: string[][] = [
   ["2.3", "Pasadizo de Villafañas", "Pasaje Villafañas"],
   ["6.1", "Calle Maestro Ángel Pérez García", "Calle Maestro Angel Perez"],
   ["8.3", "Calle Vía Francesa", "Camino Via Francesa"],
-  ["8.5", "Glorieta General Fernandez Capalleja", "Calle General Fernandez Capalleja"]
 ];
 
 for (const [barrioId, nombre, ...alternativas] of equivalenciasRevisionFinal) {

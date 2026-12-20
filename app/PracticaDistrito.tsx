@@ -13,6 +13,7 @@ import L from "leaflet";
 import {
   MapContainer,
   Polyline,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 
@@ -59,10 +60,18 @@ type Coordenada = [number, number];
 type Calle = {
   nombre: string;
   trazados: Coordenada[][];
+  zona?: string;
   nombreMapa?: string;
 };
 
 type Props = {
+  seleccionGlobal?: { zona: string; nombre: string; nombresMapa: string[] }[];
+  claveLocal?: string;
+  estrategia?: "cero" | "mixto" | "entrenador" | "favoritas";
+  prioridad?: (nombre: string) => number;
+  registrar?: (id: string, resultados: Resultado[], examen: boolean) => void;
+  favoritas?: string[];
+  alternar?: (nombre: string) => void;
   barrioId: string;
   nombreBarrio: string;
   modo?: "practicar" | "simulacro";
@@ -230,9 +239,28 @@ function MapaPregunta({
   );
 }
 
+function repartir(bolsa: Calle[], cantidad: number) {
+  const grupos = new Map<string, Calle[]>();
+  for (const via of bolsa) {
+    const distrito = via.zona?.split(".")[0] ?? "";
+    if (!grupos.has(distrito)) grupos.set(distrito, []);
+    grupos.get(distrito)!.push(via);
+  }
+  const ronda: Calle[] = [];
+  while (ronda.length < Math.min(cantidad, bolsa.length)) {
+    for (const grupo of mezclar([...grupos.values()])) {
+      const via = grupo.pop();
+      if (via) ronda.push(via);
+      if (ronda.length === cantidad) break;
+    }
+  }
+  return mezclar(ronda);
+}
+
 export default function PracticaDistrito({
   barrioId,
   nombreBarrio,
+  claveLocal, seleccionGlobal, estrategia, prioridad, registrar, favoritas, alternar,
   modo = "practicar",
   cerrar,
 }: Props) {
@@ -307,11 +335,16 @@ export default function PracticaDistrito({
 
       try {
         const catalogo =
-          obtenerCallesDistrito(barrioId);
+          seleccionGlobal ?? obtenerCallesDistrito(barrioId).map(c => ({...c, zona: barrioId}));
 
         const callejero =
           await cargarCalles();
 
+        const indiceMapa = new Map<string, typeof callejero>();
+        for (const via of callejero) {
+          const clave = normalizar(via.nombre);
+          indiceMapa.set(clave, [...(indiceMapa.get(clave) ?? []), via]);
+        }
         const localizadas: Calle[] =
           catalogo
             .map((calle) => {
@@ -322,15 +355,8 @@ export default function PracticaDistrito({
                 ].map(normalizar)
               );
 
-              const trazados =
-                callejero
-                  .filter((item) =>
-                    nombres.has(
-                      normalizar(
-                        item.nombre
-                      )
-                    )
-                  )
+              const compatibles = Array.from(nombres).flatMap(n => indiceMapa.get(n) ?? []);
+              const trazados = compatibles
                   .flatMap(
                     (item) => item.trazados
                   )
@@ -350,7 +376,8 @@ export default function PracticaDistrito({
 
               return {
                 nombre: calle.nombre,
-                nombreMapa: callejero.find(item => nombres.has(normalizar(item.nombre)) && item.trazados.some(t => t.length >= 2))?.nombre,
+                zona: calle.zona,
+                nombreMapa: compatibles.find(item => item.trazados.some(t => t.length >= 2))?.nombre,
                 trazados,
               };
             })
@@ -387,7 +414,7 @@ export default function PracticaDistrito({
     return () => {
       activo = false;
     };
-  }, [barrioId, intento]);
+  }, [barrioId, intento, seleccionGlobal]);
 
   useEffect(() => {
     if (fase !== "jugando") return;
@@ -497,6 +524,13 @@ export default function PracticaDistrito({
       );
     }, [preguntas, respuestas]);
 
+  const registrado = useRef("");
+  useEffect(() => {
+    if (fase !== "resultado" || !registrar || !resultados.length || registrado.current === String(inicio)) return;
+    registrado.current = String(inicio);
+    registrar(String(inicio), resultados, esSimulacro);
+  }, [fase, registrar, inicio, resultados, esSimulacro]);
+
   const aciertos =
     resultados.filter(
       (item) => item.correcta
@@ -532,7 +566,7 @@ export default function PracticaDistrito({
         tiempoEmpleado: duracion, barrioId, nombreBarrio,
         preguntas: resultados.map(item => ({
           calle: item.calle.nombreMapa || item.calle.nombre,
-          nombreAcademia: item.calle.nombre,
+          nombreAcademia: item.calle.nombre, barrioId: item.calle.zona,
           respuesta: item.respuesta, correcta: item.correcta,
         })),
       };
@@ -565,12 +599,13 @@ export default function PracticaDistrito({
   function comenzar(
     seleccion?: Calle[]
   ) {
-    const lista =
-      seleccion ||
-      mezclar(calles).slice(
-        0,
-        cantidad
-      );
+    const bolsa = mezclar(calles);
+    if (estrategia === "entrenador" && prioridad) {
+      bolsa.sort((a,b) => prioridad(b.nombre) - prioridad(a.nombre));
+    }
+    const lista = seleccion ?? (estrategia === "mixto"
+      ? repartir(bolsa, cantidad)
+      : bolsa.slice(0, cantidad));
 
     if (!lista.length) return;
 
@@ -746,6 +781,9 @@ export default function PracticaDistrito({
     }
   }
 
+  if (estrategia==="cero" && !cargando && !error && calles.length)
+    return <DesdeCero key={claveLocal} calles={calles} opciones={{barrioId,nombreBarrio,claveLocal,cerrar,registrar,favoritas,alternar}}/>;
+
   return (
     <div
       style={{
@@ -797,7 +835,7 @@ export default function PracticaDistrito({
               }}
             >
               {esSimulacro
-                ? "SIMULACRO DEL BARRIO"
+                ? (estrategia === "mixto" ? "SIMULACRO MIXTO" : "SIMULACRO DEL BARRIO")
                 : "PRACTICAR CALLES"}
             </small>
 
@@ -919,6 +957,8 @@ export default function PracticaDistrito({
               con el plano de la academia.
             </div>
 
+            {estrategia === "mixto" && <p>Las preguntas se reparten por distritos. Con 8 o más, practicarás los ocho.</p>}
+            {estrategia === "entrenador" && <p>Primero repasarás los fallos recientes y repetidos. Después aparecerán calles nuevas.</p>}
             <h3>Número de preguntas</h3>
 
             <div
@@ -1682,6 +1722,11 @@ export default function PracticaDistrito({
                         : "Ver en el mapa"}
                     </button>
 
+                    {alternar && <button type="button" style={{...boton,margin:4,fontSize:12}}
+                      aria-pressed={favoritas?.includes(item.calle.nombre)}
+                      onClick={() => alternar(item.calle.nombre)}>
+                      {favoritas?.includes(item.calle.nombre) ? "★ Quitar de favoritas" : "☆ Guardar favorita"}
+                    </button>}
                     {revisionMapa ===
                       posicion && (
                       <div
@@ -1760,7 +1805,7 @@ export default function PracticaDistrito({
               }}
             >
               <ArrowLeft size={18} />
-              Volver al barrio
+              Volver a distritos
             </button>
           </div>
         </>
@@ -1813,4 +1858,135 @@ export default function PracticaDistrito({
       </div>
     </div>
   );
+}
+type PasoInicial = {
+  grupo:number; fase:number; cola:number[]; errores:string[]; orden:number[];
+};
+function prepararGrupos(vias:Calle[]) {
+  const puntos=vias.map(v=>{
+    const ps=v.trazados.flat();
+    return {v,x:ps.reduce((s,p)=>s+p[0],0)/ps.length,y:ps.reduce((s,p)=>s+p[1],0)/ps.length};
+  });
+  const distancia=(a:typeof puntos[number],b:typeof puntos[number])=>
+    (a.x-b.x)**2+0.67*(a.y-b.y)**2;
+  let centro=puntos.find(p=>p.v.nombre==="Plaza de España")??puntos[0];
+  const grupos:Calle[][]=[];
+  while(puntos.length){
+    puntos.sort((a,b)=>distancia(a,centro)-distancia(b,centro));
+    centro=puntos[0];
+    puntos.sort((a,b)=>distancia(a,centro)-distancia(b,centro));
+    const grupo=puntos.splice(0,puntos.length===4?2:3);
+    grupos.push(grupo.map(p=>p.v));
+  }
+  return grupos;
+}
+
+function DesdeCero({calles,opciones}: {calles:Calle[];opciones:Props}) {
+  const grupos=useMemo(()=>prepararGrupos(calles),[calles]);
+  const clave=opciones.claveLocal ? opciones.claveLocal+":inicio2" : "";
+  function nuevo(grupo:number):PasoInicial{
+    const orden=grupos[grupo].map((_,i)=>i);
+    return {grupo,fase:0,cola:[],errores:[],orden};
+  }
+  const [paso,setPaso]=useState<PasoInicial>(()=>{
+    try{
+      const valor=clave&&localStorage.getItem(clave);
+      if(valor){
+        const p=JSON.parse(valor);
+        const g=grupos[p.grupo];
+        if(g && p.firma===g.map(c=>c.nombre).join("|") && [0,1,2,3].includes(p.fase) &&
+          Array.isArray(p.errores)&&Array.isArray(p.orden)&&p.orden.length===g.length&&
+          Array.isArray(p.cola)&&p.cola.every((i:number)=>g[i])&&
+          (p.fase===0||p.fase===3||p.cola.length))return p;
+      }
+    }catch{}
+    return nuevo(0);
+  });
+  const [texto,setTexto]=useState("");
+  const [veredicto,setVeredicto]=useState<boolean|null>(null);
+  const [aviso,setAviso]=useState("");
+  const [foco,setFoco]=useState<number|null>(null);
+  const grupo=grupos[paso.grupo];
+  const vista=useMemo(()=>({nombre:"Zona",trazados:grupo.flatMap(v=>v.trazados)}),[grupo]);
+  const indice=paso.cola[0]??0;
+  const actual=grupo[indice];
+  const estudiar=paso.fase===0;
+  const fin=paso.fase===3;
+  const colores=["#006861","#a63c17","#5943ae"];
+  function avanzar(p:PasoInicial){
+    setPaso(p);setTexto("");setVeredicto(null);setFoco(null);
+    if(clave)try{
+      localStorage.setItem(clave,JSON.stringify({...p,firma:grupos[p.grupo].map(c=>c.nombre).join("|")}));
+    }catch{setAviso("No se pudo guardar el punto de la lección.")}
+  }
+  function iniciar(fase:number){
+    avanzar({...paso,fase,cola:mezclar(grupo.map((_,i)=>i)),orden:mezclar(grupo.map((_,i)=>i))});
+  }
+  function evaluar(valor:string){
+    if(veredicto!==null)return;
+    const limpiar=(s:string)=>normalizar(s).replace(/^(calle|avenida|plaza|paseo|callejón|callejon) /,"");
+    setVeredicto(paso.fase===1 ? valor===actual.nombre :
+      normalizar(valor)===normalizar(actual.nombre) || limpiar(actual.nombre)===normalizar(valor));
+  }
+  function siguientePaso(){
+    const cola=paso.cola.slice(1);
+    const errores=veredicto?paso.errores:[...new Set([...paso.errores,actual.nombre])];
+    if(!veredicto)cola.push(indice);
+    if(cola.length) avanzar({...paso,cola,errores});
+    else if(paso.fase===1) iniciar(2);
+    else {
+      opciones.registrar?.(String(Date.now()),grupo.map(calle=>({calle,correcta:!errores.includes(calle.nombre),respuesta:""})),false);
+      avanzar({...paso,cola:[],errores,fase:3});
+    }
+  }
+  return <section style={{...tarjeta,padding:14,display:"grid",gap:12}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+      <strong>Desde cero · Lección {paso.grupo+1} de {grupos.length}</strong>
+      <button style={{...boton,padding:8}} onClick={opciones.cerrar}>Salir</button>
+    </div>
+    <div style={{display:"flex",gap:6}}>{["Explora","Reconoce","Recuerda"].map((t,i)=>
+      <span key={t} style={{flex:1,borderRadius:8,textAlign:"center",padding:"7px 0",fontSize:13,
+        background:i<=paso.fase?"#136859":"#eef2f5",color:i<=paso.fase?"white":azul}}>{t}</span>)}</div>
+    {estudiar?<div>El norte está arriba. Toca cada nombre y fíjate en la forma de la vía y en sus cruces. Puedes alejar el mapa para situarte.</div>:
+      fin?<strong>¡Lección superada! Has recordado las {grupo.length} vías. {paso.errores.length?"Las que te costaron tendrán prioridad en el entrenador.":"¡Todas a la primera!"}</strong>:
+      <strong>{paso.fase===1?"¿Qué vía está marcada?":"Escribe el nombre de la vía marcada."} · Quedan {paso.cola.length}</strong>}
+    <MapContainer center={[35.29,-2.94]} zoom={15} minZoom={12} maxZoom={19} preferCanvas
+      style={{width:"100%",height:"clamp(240px,38vh,420px)",background:"#ebe9e0",borderRadius:12}}>
+      <MapaBase/><AjustarMapa calle={vista}/>
+      {grupo.map((c,i)=>{
+        const visible=estudiar||fin;
+        if(!visible&&indice!==i)return null;
+        return <Polyline key={String(visible)+c.nombre} positions={c.trazados}
+          pathOptions={{color:visible?colores[i]:"#005caa",weight:foco===i?12:8,opacity:foco===null||foco===i?1:0.18}}
+          eventHandlers={{click:()=>{if(visible)setFoco(i)}}}>
+          {visible&&<Tooltip permanent direction="center" offset={[0,(i-1)*21]}>{i+1} · {c.nombre}</Tooltip>}
+        </Polyline>
+      })}
+    </MapContainer>
+    {(estudiar||fin)?<>
+      {grupo.map((c,i)=><div key={c.nombre} style={{display:"flex",gap:6}}>
+        <button style={{...boton,flex:1,background:colores[i],border:0,padding:9}} onClick={()=>setFoco(foco===i?null:i)}>{i+1} · {c.nombre}</button>
+        <button style={{...boton,background:"#fff6dd",color:"#774600"}} aria-label={"Favorita: "+c.nombre} aria-pressed={opciones.favoritas?.includes(c.nombre)}
+          onClick={()=>opciones.alternar?.(c.nombre)}>{opciones.favoritas?.includes(c.nombre)?"★":"☆"}</button>
+      </div>)}
+      {estudiar?<button style={boton} onClick={()=>iniciar(1)}>Ya las he visto · Practicar</button>:<>
+        {paso.grupo+1<grupos.length?<button style={boton} onClick={()=>avanzar(nuevo(paso.grupo+1))}>Siguiente zona</button>:<strong>Has completado el recorrido. Prueba un simulacro mixto.</strong>}
+        <button style={boton} onClick={()=>avanzar(nuevo(paso.grupo))}>Repetir lección</button>
+      </>}
+      <label>Ir a otra zona{" "}<select style={{maxWidth:"100%",padding:7}} value={paso.grupo} onChange={e=>avanzar(nuevo(Number(e.target.value)))}>
+        {grupos.map((g,i)=><option key={i} value={i}>{i+1} · {g[0].nombre}</option>)}
+      </select></label>
+    </>:veredicto!==null?<div aria-live="polite">
+      <p style={{color:veredicto?verde:rojo}}>{veredicto?"¡Bien!":"Volverás a practicarla."} <strong>{actual.nombre}</strong></p>
+      <button style={boton} onClick={siguientePaso}>Continuar</button>
+    </div>:<>
+      {paso.fase===1?paso.orden.map(i=><button style={boton} key={i} onClick={()=>evaluar(grupo[i].nombre)}>{grupo[i].nombre}</button>):
+        <form onSubmit={e=>{e.preventDefault();if(texto.trim())evaluar(texto)}} style={{display:"grid",gap:8}}>
+          <input aria-label="Nombre de la vía" placeholder="Puedes omitir las tildes" autoComplete="off" value={texto} onChange={e=>setTexto(e.target.value)} style={{width:"100%",boxSizing:"border-box",padding:12,fontSize:16}}/>
+          <button style={boton} disabled={!texto.trim()}>Comprobar</button>
+        </form>}
+      <button style={{...boton,color:azul,background:"#f2f5fa"}} onClick={()=>evaluar("")}>No me acuerdo · Ver respuesta</button>
+    </>}
+    <small>{aviso||(clave?"Tu paso se guarda en este dispositivo al avanzar. Sin cronómetro.":"Sin guardado local. Sin cronómetro.")}</small>
+  </section>;
 }

@@ -170,6 +170,18 @@ export async function cargarCalles(): Promise<Calle[]> {
     });
   }
 
+  // CartoCiudad: portales 1 y 2 de la plaza. Pasos peatonales interiores,
+  // no el perímetro. © OpenStreetMap contributors 583461744 y 583461745.
+  if (!callesOriginales.some(c => c.nombre === "Plaza Clara Campoamor Rodriguez")) {
+    callesOriginales.push({
+      nombre: "Plaza Clara Campoamor Rodriguez",
+      trazados: [
+        [[35.2819515,-2.9485511],[35.2818909,-2.9482853],[35.2818322,-2.9480333]],
+        [[35.2818909,-2.9482853],[35.2821558,-2.9482005]],
+      ],
+    });
+  }
+
   const callesNuevas = callesIGNRevision7.filter(
     (nueva) =>
       !callesOriginales.some(

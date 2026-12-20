@@ -1,7 +1,9 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { cargarCalles } from "./calles";
+import { useSincronizacionMelilla } from "./SincronizacionMelilla";
+import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { obtenerSupabase } from "./AccesoPrivado";
 import {
@@ -447,7 +449,134 @@ function VisorPlano({
   );
 }
 
+type SesionZona = {id:string; fecha:number; respuestas:[string,boolean][]};
+type CuadernoZona = { favoritas:string[]; sesiones:SesionZona[] };
+type Estrategia = "cero" | "entrenador" | "mixto" | "favoritas";
+const vacioZona:CuadernoZona = {favoritas:[], sesiones:[]};
+const catalogoZona = todosBarrios.flatMap(({barrio}) =>
+  obtenerCallesDistrito(barrio.id).map(c => ({...c,zona:barrio.id})));
+const claveVia = (s:string) => normalizar(s).replace(/[.,;:]/g,"").replace(/\s+/g," ");
+const ambigua = "Glorieta General Fernandez Capalleja";
+
+function calcularRachas(sesiones:SesionZona[]) {
+  const ultimas = new Map<string,boolean[]>();
+  for (const sesion of [...sesiones].sort((a,b)=>a.fecha-b.fecha)) {
+    for (const [nombre,acierto] of sesion.respuestas) {
+      ultimas.set(nombre,[...(ultimas.get(nombre) ?? []).slice(-4),acierto]);
+    }
+  }
+  return ultimas;
+}
+
 export default function DistritosMelilla() {
+  const {datos} = useSincronizacionMelilla();
+  const [clave,setClave] = useState("");
+  const [nota,setNota] = useState("");
+  const [libro,setLibro] = useState<CuadernoZona>(vacioZona);
+  const [mapa,setMapa] = useState<Set<string>|null>(null);
+  const [errorMapa,setErrorMapa] = useState(false);
+  const [revisionMapa,setRevisionMapa] = useState(0);
+  const [ronda,setRonda] = useState<{tipo:Estrategia; vias:typeof catalogoZona}|null>(null);
+  useEffect(()=>{
+    let activo=true;
+    function abrir(id?:string) {
+      if(!activo) return;
+      const key=id ? "melilla:barrios:v1:"+id : "";
+      setClave(key);
+      setRonda(null);
+      setLibro(vacioZona);
+      setNota(key ? "" : "Sin sesión local. Los cambios solo durarán hasta salir.");
+      if(!key) return;
+      try {
+        const raw=localStorage.getItem(key);
+        if(raw) {
+          const guardado=JSON.parse(raw);
+          if(!Array.isArray(guardado.favoritas)||!Array.isArray(guardado.sesiones)) throw Error();
+          setLibro(guardado);
+        }
+      } catch {setClave(""); setNota("No se pudo leer el progreso local. Los cambios serán temporales.");}
+    }
+    const cliente=obtenerSupabase();
+    const {data:{subscription}}=cliente.auth.onAuthStateChange((evento,sesion)=>{
+      if(evento==="INITIAL_SESSION"||evento==="SIGNED_OUT"||evento==="SIGNED_IN") {
+        const id=sesion?.user.id;
+        if(evento==="SIGNED_IN" && id===usuarioActual.current) return;
+        usuarioActual.current=id;
+        abrir(id);
+      }
+    });
+    return ()=>{activo=false;subscription.unsubscribe()};
+  },[]);
+  const usuarioActual=useRef<string|undefined>(undefined);
+  useEffect(()=>{
+    let activo=true;
+    setErrorMapa(false);
+    cargarCalles().then(vias=>{
+      if(!activo)return;
+      const nombres=new Set(vias.filter(v=>v.trazados.some(t=>t.length>=2 &&
+        t.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)))).map(v=>claveVia(v.nombre)));
+      setMapa(new Set(catalogoZona.filter(c=> 
+        [c.nombre,...c.nombresMapa].some(n=>nombres.has(claveVia(n)))).map(c=>c.nombre)));
+    }).catch(()=>{if(activo)setErrorMapa(true)});
+    return ()=>{activo=false};
+  },[revisionMapa]);
+  function persistir(nuevo:CuadernoZona) {
+    setLibro(nuevo);
+    if(!clave)return;
+    try{localStorage.setItem(clave,JSON.stringify(nuevo));setNota("")}
+    catch{setNota("No se pudo guardar en el dispositivo. Los cambios serán temporales.")}
+  }
+  function alternar(nombre:string){
+    const antes=libro.favoritas;
+    persistir({...libro,favoritas:antes.includes(nombre)?antes.filter(n=>n!==nombre):[...antes,nombre]});
+  }
+  function registrar(id:string, resultados:{calle:{nombre:string};correcta:boolean}[], examen:boolean){
+    if(examen||libro.sesiones.some(s=>s.id===id)) return;
+    const sesion:SesionZona={id,fecha:Date.now(),respuestas:resultados.map(r=>[r.calle.nombre,r.correcta])};
+    persistir({...libro,sesiones:[...libro.sesiones,sesion].slice(-300)});
+  }
+  const rachas=useMemo(()=>{
+    const sesiones:SesionZona[]=[...libro.sesiones];
+    for(const s of datos.simulacros){
+      if(!Array.isArray(s.preguntas))continue;
+      const respuestas:[string,boolean][]=[];
+      for(const p of s.preguntas){
+        const nombre=p?.nombreAcademia||p?.calle;
+        if(typeof nombre==="string" && typeof p.correcta==="boolean") respuestas.push([nombre,p.correcta]);
+      }
+      sesiones.push({id:String(s.id),fecha:Date.parse(s.fecha)||0,respuestas});
+    }
+    return calcularRachas(sesiones);
+  },[datos.simulacros,libro.sesiones]);
+  function dominio(n:string){
+    const r=rachas.get(n)??[];
+    return r.length>=2 && r.slice(-2).every(Boolean);
+  }
+  function prioridad(n:string){
+    const r=rachas.get(n)??[];
+    if(!r.length)return 3;
+    if(dominio(n))return 0;
+    return (r[r.length-1]?1:10)+r.filter(v=>!v).length*2;
+  }
+  const disponibles=catalogoZona.filter(c=>mapa?.has(c.nombre));
+  const unicas=Array.from(new Map(disponibles.map(c=>[c.nombre,c])).values());
+  const favoritas=unicas.filter(c=>libro.favoritas.includes(c.nombre));
+  const funciones={alternar,registrar,favoritas:libro.favoritas,prioridad};
+  function lanzar(tipo:Estrategia) {
+    setRonda({tipo,vias:tipo==="favoritas"?favoritas:unicas});
+    subirArriba();
+  }
+  function indicador(zona:string) {
+    if(!mapa)return null;
+    const lista=disponibles.filter(c=>c.zona===zona);
+    const bien=lista.filter(c=>dominio(c.nombre)).length;
+    const porcentaje=lista.length?Math.round(100*bien/lista.length):0;
+    return <span style={{display:"grid",gap:5,color:azul,fontSize:13,width:"100%"}}>
+      <span>Dominio {porcentaje}% · {bien} de {lista.length}</span>
+      <progress aria-label={"Dominio del barrio "+zona} value={bien} max={lista.length||1} style={{width:"100%",height:8,accentColor:"#137764"}}/>
+    </span>
+  }
+
   const [distrito, setDistrito] =
     useState<Distrito | null>(null);
 
@@ -470,7 +599,7 @@ export default function DistritosMelilla() {
     : 0;
 
   const callesLocalizables = calles.filter(
-    (calle) => calle.nombresMapa.length > 0
+    (calle) => mapa?.has(calle.nombre)
   ).length;
 
   const totalPlanos = todosBarrios.filter(
@@ -607,6 +736,15 @@ export default function DistritosMelilla() {
     },
   ];
 
+  if(ronda) return <>
+    {nota && <p role="status">{nota}</p>}
+    <PracticaDistrito {...funciones} claveLocal={clave} seleccionGlobal={ronda.vias} estrategia={ronda.tipo}
+      barrioId={ronda.tipo}
+      nombreBarrio={ronda.tipo==="mixto"?"Todos los distritos":ronda.tipo==="favoritas"?"Mis favoritas":"Modo entrenador"}
+      modo={ronda.tipo==="mixto"?"simulacro":"practicar"}
+      cerrar={()=>{setRonda(null);subirArriba()}}/>
+  </>;
+
   return (
     <div
       className="distritos-melilla"
@@ -710,6 +848,31 @@ export default function DistritosMelilla() {
           ))}
         </div>
       </div>
+
+      {!distrito && <section style={{...tarjeta,padding:16,display:"grid",gap:12}}>
+        <strong style={{fontSize:18}}>Practicar en toda Melilla</strong>
+        {errorMapa ? <button style={boton} onClick={()=>setRevisionMapa(x=>x+1)}>Reintentar carga del callejero</button> :
+        !mapa ? <span>Comprobando trazados…</span> : <>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            <button style={{...boton,background:"#075985"}} disabled={!unicas.length} onClick={()=>lanzar("cero")}>Desde cero · Aprende paso a paso</button>
+            <button style={{...boton,background:"#136859"}} disabled={!unicas.length} onClick={()=>lanzar("entrenador")}>Modo entrenador</button>
+            <button style={boton} disabled={!unicas.length} onClick={()=>lanzar("mixto")}>Simulacro mixto</button>
+            <button style={{...boton,color:azul,background:"#fff6dd",opacity:favoritas.length?1:.7}} disabled={!favoritas.length} onClick={()=>lanzar("favoritas")}>★ Favoritas ({favoritas.length})</button>
+          </div>
+          <small>{unicas.filter(c=>dominio(c.nombre)).length} de {unicas.length} vías únicas dominadas · Dos aciertos seguidos por vía. Marca ★ en el listado del barrio o al corregir.</small>
+          <details>
+            <summary style={{cursor:"pointer"}}>Cobertura y progreso por barrio</summary>
+            <p style={{fontSize:13}}>El dominio combina simulacros guardados y las últimas 300 prácticas completadas aquí. Las prácticas y favoritas se guardan por cuenta en este dispositivo.</p>
+            <div className="rejilla">{todosBarrios.map(({barrio:b,distrito:d})=>
+              <button key={b.id} onClick={()=>abrirBarrio(d,b)} style={{...tarjeta,textAlign:"left",cursor:"pointer",padding:12}}>
+                <strong>{b.id} · {b.nombre}</strong>{indicador(b.id)}
+              </button>)}</div>
+            <p>Fuera de la práctica por falta de un trazado propio</p>
+            {catalogoZona.filter(c=>!mapa.has(c.nombre)).map(c=><div key={c.zona+c.nombre} style={{fontSize:13,marginBottom:5}}>{c.zona} · {c.nombre}{c.nombre===ambigua?" (trazado propio sin verificar)":""}</div>)}
+          </details>
+        </>}
+      </section>}
+      {nota && <small role="status">{nota}</small>}
 
       {distrito && (
         <div
@@ -971,6 +1134,7 @@ export default function DistritosMelilla() {
                 <h3 style={{ color: azul, margin: 0 }}>
                   {item.nombre}
                 </h3>
+                {indicador(item.id)}
 
                 <small
                   style={{
@@ -1043,7 +1207,7 @@ export default function DistritosMelilla() {
               </strong>
             </div>
 
-            <h2 style={{ color: azul }}>{barrio.nombre}</h2>
+            <h2 style={{ color: azul }}>{barrio.nombre}</h2>{indicador(barrio.id)}
 
             <p>
               {totalCalles} vías registradas en el
@@ -1066,7 +1230,7 @@ export default function DistritosMelilla() {
               cerrar={cerrarActividad}
             />
           ) : actividad === "simulacro" ? (
-            <PracticaDistrito
+            <PracticaDistrito {...funciones}
               key={"simulacro-" + barrio.id}
               barrioId={barrio.id}
               nombreBarrio={barrio.nombre}
@@ -1074,7 +1238,7 @@ export default function DistritosMelilla() {
               cerrar={cerrarActividad}
             />
           ) : actividad === "practicar" ? (
-            <PracticaDistrito
+            <PracticaDistrito {...funciones}
               key={"practica-" + barrio.id}
               barrioId={barrio.id}
               nombreBarrio={barrio.nombre}
@@ -1155,9 +1319,14 @@ export default function DistritosMelilla() {
                       {calle.nombre}
                     </strong>
 
-                    {calle.nombresMapa.length > 0 && (
-                      <MapPin size={18} color={dorado} />
-                    )}
+                    {mapa?.has(calle.nombre) ? (
+                      <button type="button" aria-label={"Favorita: "+calle.nombre}
+                        aria-pressed={libro.favoritas.includes(calle.nombre)}
+                        style={{background:"#fff6dd",color:"#885600",fontSize:21,borderRadius:10,border:0,width:40,height:40,cursor:"pointer"}}
+                        onClick={()=>alternar(calle.nombre)}>
+                        {libro.favoritas.includes(calle.nombre)?"★":"☆"}
+                      </button>
+                    ) : <small>{!mapa?"…":calle.nombre===ambigua?"En revisión":"Sin trazado"}</small>}
                   </div>
                 ))}
               </div>
