@@ -459,7 +459,7 @@ const claveVia = (s:string) => normalizar(s).replace(/[.,;:]/g,"").replace(/\s+/
 const ambigua = "Glorieta General Fernandez Capalleja";
 
 function calcularRachas(sesiones:SesionZona[]) {
-  const ultimas = new Map<string,boolean[]>();
+  const ultimas = new globalThis.Map<string,boolean[]>();
   for (const sesion of [...sesiones].sort((a,b)=>a.fecha-b.fecha)) {
     for (const [nombre,acierto] of sesion.respuestas) {
       ultimas.set(nombre,[...(ultimas.get(nombre) ?? []).slice(-4),acierto]);
@@ -559,7 +559,7 @@ export default function DistritosMelilla() {
     return (r[r.length-1]?1:10)+r.filter(v=>!v).length*2;
   }
   const disponibles=catalogoZona.filter(c=>mapa?.has(c.nombre));
-  const unicas=Array.from(new Map(disponibles.map(c=>[c.nombre,c])).values());
+  const unicas=Array.from(new globalThis.Map(disponibles.map(c=>[c.nombre,c])).values());
   const favoritas=unicas.filter(c=>libro.favoritas.includes(c.nombre));
   const funciones={alternar,registrar,favoritas:libro.favoritas,prioridad};
   function lanzar(tipo:Estrategia) {
