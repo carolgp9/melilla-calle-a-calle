@@ -451,12 +451,12 @@ function Plataforma() {
             <MensajeDiarioLucia />
             <section className="studyPlan" style={{background:"#e6f4f3",border:"1px solid #cce6e3",borderRadius:18,padding:18,margin:"14px 0",color:"#143d48"}}>
               <h2 style={{margin:0,fontSize:19,color:"#143d48"}}>¿Qué estudio hoy?</h2>
-              <p style={{fontSize:14,lineHeight:1.5,color:"#325662",margin:"8px 0 14px"}}>Practica 20 calles o 7 en la sesión corta. Damos prioridad a las que has fallado en tus últimos simulacros.</p>
+              <p style={{fontSize:14,lineHeight:1.5,color:"#325662",margin:"8px 0 14px"}}>Elige tu tiempo. Damos prioridad a las que has fallado en tus últimos simulacros.</p>
               <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
-                {([30,10] as const).map(minutes=>(
+                {([5,10,15,30] as const).map(minutes=>(
                   <button type="button" key={minutes} disabled={comprobando} onClick={()=>abrirSeccion("examen",minutes)}
-                    style={{flex:"1 1 145px",borderRadius:12,padding:"13px 9px",fontSize:14,fontWeight:650,border:"1px solid #16716e",background:minutes===30?"#166863":"white",color:minutes===30?"white":"#155653",opacity:(comprobando)?0.55:1}}>
-                    {minutes===30?"Sesión de hoy · 30 min":"Solo tengo 10 minutos"}
+                    style={{flex:"1 1 120px",borderRadius:12,padding:"9px 6px",fontSize:14,fontWeight:650,border:"1px solid #16716e",background:minutes===30?"#166863":"white",color:minutes===30?"white":"#155653",opacity:(comprobando)?0.55:1}}>
+                    {minutes} min · {Math.round(minutes*2/3)} calles
                   </button>
                 ))}
               </div>

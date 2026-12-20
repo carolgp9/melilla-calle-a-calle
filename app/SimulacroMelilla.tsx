@@ -183,7 +183,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
   const [fase, setFase] =
     useState<Fase>("configuracion");
 
-  const [cantidad, setCantidad] = useState(planMinutes===10?7:20);
+  const [cantidad, setCantidad] = useState(planMinutes>0?Math.round(planMinutes*2/3):20);
   const autoStart=useRef(planMinutes>0);
   const [duracion, setDuracion] = useState(planMinutes?0:30);
 
@@ -429,7 +429,7 @@ export default function SimulacroMelilla({planMinutes=0}:{planMinutes?:number}) 
       }
     }
     const available=mezclar(calles.filter(c=>!Object.prototype.hasOwnProperty.call(datos.excluidas||{},c.nombre)));
-    const n=Math.min(available.length,planMinutes===10?7:20);
+    const n=Math.min(available.length,planMinutes>0?Math.round(planMinutes*2/3):20);
     if(!n){setError("No hay calles disponibles para la sesión.");return}
     const weak=available.filter(c=>scores.get(c.nombre)).sort((a,b)=>(scores.get(b.nombre)||0)-(scores.get(a.nombre)||0));
     const variety=available.filter(c=>!scores.get(c.nombre));
