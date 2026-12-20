@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { cargarCalles } from "../calles";
+import { cargarCallesZona, puntosZona, referenciasZona } from "../calles";
 import { callesDistritos } from "../callesDistritos";
 
 function normalizar(texto: string) {
@@ -16,7 +16,7 @@ function normalizar(texto: string) {
 }
 
 async function diagnosticoCalles() {
-  const mapa = await cargarCalles();
+  const mapa = await cargarCallesZona();
 
   const disponibles = new Set(
     mapa
@@ -30,6 +30,15 @@ async function diagnosticoCalles() {
       .map(c => normalizar(c.nombre))
   );
 
+  const puntos = new Map<string,string>();
+  for (const via of mapa) {
+    const punto = puntosZona[via.nombre];
+    if (punto && via.trazados.some(t => t.length === 1 &&
+        t[0].every(Number.isFinite) && t[0][0] === punto[0] && t[0][1] === punto[1])) {
+      puntos.set(normalizar(via.nombre), via.nombre);
+    }
+  }
+  const referencias: {barrio:string; calle:string; nota:string}[] = [];
   const pendientes: {
     barrio: string;
     calle: string;
@@ -50,6 +59,11 @@ async function diagnosticoCalles() {
       if (nombres.some(n => disponibles.has(normalizar(n)))) {
         localizadas++;
       } else {
+        const nombre = nombres.map(n => puntos.get(normalizar(n))).find(Boolean);
+        if (nombre) {
+          referencias.push({barrio, calle:calle.nombre, nota:referenciasZona[nombre]});
+          continue;
+        }
         pendientes.push({
           barrio,
           calle: calle.nombre
@@ -60,7 +74,9 @@ async function diagnosticoCalles() {
 
   return {
     total,
-    localizadas,
+    localizadas: localizadas + referencias.length,
+    conTrazado: localizadas,
+    referencias,
     sinLocalizar: pendientes.length,
     pendientes
   };
@@ -105,6 +121,13 @@ export default function DiagnosticoPage() {
         Sin localizar: {datos.sinLocalizar}
       </h2>
 
+      <p>En Distritos y barrios hay {datos.conTrazado} entradas con trazado y {datos.referencias.length} con un punto de referencia. Los puntos no indican el recorrido completo.</p>
+      {datos.referencias.length > 0 && <section style={{marginBottom:20}}>
+        <h3>Puntos de referencia</h3>
+        {datos.referencias.map(r => <p key={r.barrio+r.calle}>
+          <strong>{r.barrio} · {r.calle}</strong><br/>{r.nota}
+        </p>)}
+      </section>}
       <button
         onClick={async () => {
           try {
