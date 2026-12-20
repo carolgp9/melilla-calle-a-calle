@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { cargarCallesZona, puntosZona, referenciasZona } from "../calles";
+import { fuentesZona, fueraDeExamen, cargarCallesZona, puntosZona, referenciasZona } from "../calles";
 import { callesDistritos } from "../callesDistritos";
 
 function normalizar(texto: string) {
@@ -76,6 +76,8 @@ async function diagnosticoCalles() {
     total,
     localizadas: localizadas + referencias.length,
     conTrazado: localizadas,
+    excluidasPorPrecision: [...fueraDeExamen],
+    fuentesZona,
     referencias,
     sinLocalizar: pendientes.length,
     pendientes
@@ -114,14 +116,20 @@ export default function DiagnosticoPage() {
       <h2>Total: {datos.total}</h2>
 
       <h2 style={{ color: "green" }}>
-        Localizadas: {datos.localizadas}
+        Con referencia en el mapa: {datos.localizadas}
       </h2>
 
       <h2 style={{ color: "#b4955d" }}>
-        Sin localizar: {datos.sinLocalizar}
+        Sin referencia: {datos.sinLocalizar}
       </h2>
 
       <p>En Distritos y barrios hay {datos.conTrazado} entradas con trazado y {datos.referencias.length} con un punto de referencia. Los puntos no indican el recorrido completo.</p>
+      <p>Este recuento comprueba la cobertura del mapa. La precisión de cada trazado requiere una verificación independiente.</p>
+      <details><summary>Referencias excluidas de los simulacros por barrios y mixtos ({datos.excluidasPorPrecision.length})</summary>
+        <ul>{datos.excluidasPorPrecision.map(n=><li key={n}>{n} · {referenciasZona[n]}</li>)}</ul>
+      </details>
+      <h3>Documentación consultada</h3>
+      <ul>{Object.entries(datos.fuentesZona).map(([nombre,url])=><li key={nombre}><a style={{color:"#125b68"}} href={url} target="_blank" rel="noreferrer">{nombre}</a> · {referenciasZona[nombre]}</li>)}</ul>
       {datos.referencias.length > 0 && <section style={{marginBottom:20}}>
         <h3>Puntos de referencia</h3>
         {datos.referencias.map(r => <p key={r.barrio+r.calle}>
@@ -158,3 +166,4 @@ export default function DiagnosticoPage() {
     </main>
   );
 }
+

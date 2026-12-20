@@ -23,7 +23,7 @@ import "leaflet/dist/leaflet.css";
 import MapaBase from "./MapaBase";
 import { useSincronizacionMelilla } from "./SincronizacionMelilla";
 
-import { cargarCallesZona, referenciasZona, puntosZona } from "./calles";
+import { fueraDeExamen, cargarCallesZona, referenciasZona, puntosZona } from "./calles";
 
 import {
   obtenerCallesDistrito,
@@ -388,7 +388,7 @@ export default function PracticaDistrito({
             .filter(
               (calle) =>
                 calle.trazados.length > 0 &&
-                !(esSimulacro && calle.nombre === "Plaza Maestro Alfonso García Zafra")
+                !(esSimulacro && fueraDeExamen.has(calle.nombre))
             );
 
         if (!activo) return;
@@ -956,7 +956,7 @@ export default function PracticaDistrito({
                 lineHeight: 1.7,
               }}
             >
-              Los círculos indican puntos de referencia, no recorridos completos. Las ubicaciones provisionales se explican en el listado del barrio.
+              {esSimulacro ? "Se excluyen los puntos de referencia y los tramos marcados como provisionales." : "Los círculos son referencias puntuales. Las notas del barrio explican qué está pendiente de verificar."}{" "}
               Comprueba las denominaciones
               con el plano de la academia.
             </div>
@@ -1980,7 +1980,7 @@ function DesdeCero({calles,opciones}: {calles:Calle[];opciones:Props}) {
       })}
     </MapContainer>
     {(estudiar||fin)?<>
-      {grupo.filter(c=>referenciasZona[c.nombre]).map(c=><small key={"nota"+c.nombre}><b>{c.nombre}</b> · {referenciasZona[c.nombre]}</small>)}
+      {grupo.filter(c=>referenciasZona[c.nombre]).map(c=><small key={"nota"+c.nombre}><b>{c.nombre}</b> · {referenciasZona[c.nombre]} {fueraDeExamen.has(c.nombre) && "Solo para orientación."}</small>)}
       {grupo.map((c,i)=><div key={c.nombre} style={{display:"flex",gap:6}}>
         <button style={{...boton,flex:1,background:colores[i],border:0,padding:9}} onClick={()=>setFoco(foco===i?null:i)}>{i+1} · {c.nombre}</button>
         <button style={{...boton,background:"#fff6dd",color:"#774600"}} aria-label={"Favorita: "+c.nombre} aria-pressed={opciones.favoritas?.includes(c.nombre)}

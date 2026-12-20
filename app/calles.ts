@@ -216,20 +216,20 @@ export function normalizarNombre(nombre: string) {
 // Una referencia puntual tiene una sola coordenada y se representa con un círculo.
 // Se mantiene separada de los juegos generales que necesitan una línea.
 export const referenciasZona: Record<string,string> = {
-  "Túnel Virgen de la Victoria": "Entrada junto a la pasarela del foso del Hornabeque. El punto indica la boca del túnel.",
-  "Rampa de la Florentina": "Curva de subida que figura como Cuesta de la Florentina en OpenStreetMap.",
+  "Túnel Virgen de la Victoria": "Referencia de acceso desde el puente del Hornabeque hacia la plaza de Armas. No se ha verificado el trazado subterráneo.",
+  "Rampa de la Florentina": "Se muestra la Cuesta de la Florentina de OpenStreetMap. Su equivalencia con toda la rampa del temario sigue pendiente.",
   "Callejón Río de Oro": "Acceso desde Primero de Mayo junto a Doctor Juan Ríos García. Tramo orientativo.",
-  "Acceso Río Nalón": "Entrada a Río Nalón desde Río Adaja junto a la plaza de los Ríos.",
+  "Acceso Río Nalón": "Cruce de Río Nalón con Río Adaja junto a la plaza de los Ríos. Punto de acceso del plano de la academia.",
   "Calle República de Surinam": "Arranque peatonal en Méjico, entre las prolongaciones de Perú y Bolivia. No se conoce el recorrido completo.",
   "Calle Alférez Roldán González": "El listado dice Roldán Pérez. El plano de Batería Jota y el IGN indican Roldán González. Se aceptan ambas respuestas.",
-  "Calle Doctor Don Rafael Carroquino Cañas": "Eje entre Hermanos de La Salle y el cruce de Hidum con Francisco Pizarro. Identificado por el plano de Batería Jota.",
-  "Plaza Maestro Alfonso García Zafra": "Referencia provisional del plano de la academia en Pedro de Mendoza con Sargento Sousa Oliveira. CartoCiudad sitúa el portal en otro punto. Fuera de simulacros.",
-  "Puente de Setolazar": "Pasarela entre los puentes del General Marina y de la Policía Local. Identificación por posición en el plano.",
-  "Plaza de los Abogados del Turno de Oficio": "Referencia junto al colegio de abogados, Querol 44, esquina con Españoleto.",
+  "Calle Doctor Don Rafael Carroquino Cañas": "Entre Hermanos de La Salle Senén y Mauricio e Ibáñez Marín. El trazado conecta con el tramo de Ibáñez Marín en el cruce con Francisco Pizarro.",
+  "Plaza Maestro Alfonso García Zafra": "El acuerdo BOME-A-2025-684 la sitúa frente a la puerta del CEIP Juan Caro Romero, en Pedro de Mendoza con Venezuela. Se marca el acceso al colegio, no el perímetro de la plaza.",
+  "Puente de Setolazar": "El puente ferroviario original se desmontó en 1971. Se muestra una pasarela actual como orientación. No está confirmada la equivalencia con el nombre del temario.",
+  "Plaza de los Abogados del Turno de Oficio": "La Abogacía sitúa la plaza junto a su colegio de Melilla. El marcador indica la dirección del colegio en Querol, 44.",
   "Isleta de las Flores": "Contorno en el encuentro de Azucena, Huerta Cabo y paseo de las Rosas.",
   "Plaza Madre Adelina": "Paseo interior en Pedro Navarro, entre Carlos V y Marqués de Montemar.",
   "Glorieta General Fernandez Capalleja": "Anillo de la carretera de Alfonso XIII junto a la avenida de las Tres Mujeres.",
-  "Plaza Pedro Aguilar Manzanares": "Punto orientativo del espacio junto al recodo de Periodista Francisco Roldán Pérez, hacia Doctor Joaquín Lamas Montes.",
+  "Plaza Pedro Aguilar Manzanares": "El proyecto municipal identifica Periodista Francisco Roldán Pérez como límite al sur y al oeste. El punto es orientativo y no delimita la plaza.",
   "Paseo de Ronda": "El listado estaba cortado como «Ronda de».",
   "Pasaje de las Victorias": "En el listado figuraba «Plaza Pasaje de la». Corresponde al pasaje junto a la plaza de las Victorias.",
   "Escaleras de acceso al barrio de la Victoria": "Escalinata que conecta las calles Mesones y Napoleón con el paseo de Ronda."
@@ -249,8 +249,8 @@ export const puntosZona: Record<string,[number,number]> = {
     -2.9499724
   ],
   "Plaza Maestro Alfonso García Zafra": [
-    35.296448,
-    -2.951005
+    35.2966137,
+    -2.9510873
   ],
   "Plaza de los Abogados del Turno de Oficio": [
     35.2895563,
@@ -278,3 +278,17 @@ export async function cargarCallesZona():Promise<Calle[]> {
   const puntos = Object.entries(puntosZona).map(([nombre,punto])=>({nombre,trazados:[[punto]]}));
   return [...calles, ...[...tramosZona,...puntos].filter(c=>!nombres.has(c.nombre))];
 }
+
+// El punto de Juan Caro corresponde al contacto de la vía OSM 305105631
+// con el recinto escolar 305105025. No se infiere el contorno de la plaza.
+export const fuentesZona: Record<string,string> = {
+  "Plaza Maestro Alfonso García Zafra": "https://bomemelilla.es/bome/BOME-B-2025-6288/articulo/684",
+  "Calle Doctor Don Rafael Carroquino Cañas": "https://bomemelilla.es/bome/BOME-B-2025-6298/articulo/794",
+  "Plaza Pedro Aguilar Manzanares": "https://www.melilla.es/melillaportal/contratante/RecursosWeb/DOCUMENTOS/1/0_19326_1.pdf#page=4",
+  "Plaza de los Abogados del Turno de Oficio": "https://www.abogacia.es/actualidad/noticias/la-ciudad-de-melilla-reconoce-a-los-letrados-del-turno-de-oficio-con-una-plaza-en-su-honor/",
+  "Puente de Setolazar": "https://www.puertodemelilla.es/images/informacion/publicaciones/puente_metalico_compania_norte_africano_puente_zetolazar.pdf"
+};
+export const fueraDeExamen = new Set([
+  ...Object.keys(puntosZona),
+  "Callejón Río de Oro", "Rampa de la Florentina", "Puente de Setolazar"
+]);

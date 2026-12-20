@@ -1,7 +1,7 @@
 
 "use client";
 
-import { cargarCallesZona, referenciasZona, puntosZona } from "./calles";
+import { fueraDeExamen, fuentesZona, cargarCallesZona, referenciasZona, puntosZona } from "./calles";
 import { useSincronizacionMelilla } from "./SincronizacionMelilla";
 import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
@@ -891,7 +891,7 @@ export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
               </button>)}</div>
             <p>{disponibles.length} de {catalogoZona.length} entradas con referencia. Los círculos indican lugares concretos, no límites ni longitudes.</p>
             <details><summary>Notas sobre las 17 ubicaciones revisadas</summary>
-              {Object.entries(referenciasZona).map(([nombre,nota])=><p key={nombre}><b>{nombre}</b> · {nota}</p>)}
+              {Object.entries(referenciasZona).map(([nombre,nota])=><p key={nombre}><b>{nombre}</b> · {nota} {fueraDeExamen.has(nombre) && "Fuera de simulacros."} {fuentesZona[nombre] && <a href={fuentesZona[nombre]} target="_blank" rel="noreferrer">Ver fuente</a>}</p>)}
             </details>
             {catalogoZona.filter(c=>!mapa.has(c.nombre)).map(c=><div key={c.zona+c.nombre} style={{fontSize:13,marginBottom:5}}>{c.zona} · {c.nombre}</div>)}
           </details>
@@ -1342,7 +1342,7 @@ export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
 
                     <strong style={{ color: azul, flex: 1 }}>
                       {calle.nombre}
-                      {referenciasZona[calle.nombre] && <small style={{display:"block",fontWeight:400,marginTop:4}}>{referenciasZona[calle.nombre]}</small>}
+                      {referenciasZona[calle.nombre] && <small style={{display:"block",fontWeight:400,marginTop:4}}>{referenciasZona[calle.nombre]} {fueraDeExamen.has(calle.nombre) && "Solo para orientación."} {fuentesZona[calle.nombre] && <a href={fuentesZona[calle.nombre]} target="_blank" rel="noreferrer">Ver fuente</a>}</small>}
                     </strong>
 
                     {mapa?.has(calle.nombre) ? (
