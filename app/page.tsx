@@ -20,6 +20,7 @@ import {
 
 import {
   Map,
+  GraduationCap,
   MapPinned,
   Keyboard,
   Move,
@@ -134,6 +135,14 @@ const Administracion = dynamic(
     loading: () => <p>Cargando administración privada...</p>,
   }
 );
+
+const desdeCero = {
+  id: "cero",
+  title: "Desde cero",
+  description: "Aprende Melilla paso a paso. Explora, reconoce y escribe sin cronómetro.",
+  icon: GraduationCap,
+  active: true,
+};
 
 const modules = [
   {
@@ -460,7 +469,7 @@ function Plataforma() {
             {/* MODULOS DE ESTUDIO */}
 
             <div className="grid">
-              {modules.map((module) => {
+              {(esAdmin ? [desdeCero, ...modules] : modules).map((module) => {
                 const Icon = module.icon;
 
                 const esDistritos =
@@ -579,7 +588,7 @@ function Plataforma() {
                       }}
                     >
                       {module.active
-                        ? "Comenzar"
+                        ? (module.id === "cero" ? "Abrir mi lección" : "Comenzar")
                         : "Próximamente"}
 
                       <ArrowRight
@@ -643,6 +652,10 @@ function Plataforma() {
 
             {section === "mapa" && (
               <MapaMelilla />
+            )}
+
+            {section === "cero" && (
+              <DistritosMelilla abrirDesdeCero alSalir={volverInicio} />
             )}
 
             {section === "distritos" && (

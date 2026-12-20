@@ -468,7 +468,10 @@ function calcularRachas(sesiones:SesionZona[]) {
   return ultimas;
 }
 
-export default function DistritosMelilla() {
+export default function DistritosMelilla({abrirDesdeCero=false,alSalir}:{
+  abrirDesdeCero?:boolean;
+  alSalir?:()=>void;
+} = {}) {
   const {datos} = useSincronizacionMelilla();
   const [clave,setClave] = useState("");
   const [nota,setNota] = useState("");
@@ -735,6 +738,25 @@ export default function DistritosMelilla() {
       texto: "Comenzar simulacro",
     },
   ];
+
+  const leccionDirecta = useMemo(() => {
+    if (!abrirDesdeCero || !mapa) return [];
+    const vias = catalogoZona.filter(c => mapa.has(c.nombre));
+    return Array.from(new globalThis.Map(vias.map(c => [c.nombre,c])).values());
+  }, [abrirDesdeCero,mapa]);
+
+  if(abrirDesdeCero) {
+    if(errorMapa || (mapa && !leccionDirecta.length)) return (
+      <button style={boton} onClick={()=>setRevisionMapa(x=>x+1)}>Reintentar carga del mapa</button>
+    );
+    if(!mapa || (!clave && !nota)) return <p>Preparando tu lección…</p>;
+    return <>
+      {nota && <p role="status">{nota}</p>}
+      <PracticaDistrito {...funciones} claveLocal={clave} seleccionGlobal={leccionDirecta}
+        estrategia="cero" barrioId="cero" nombreBarrio="Desde cero"
+        modo="practicar" cerrar={alSalir}/>
+    </>;
+  }
 
   if(ronda) return <>
     {nota && <p role="status">{nota}</p>}
